@@ -40,7 +40,6 @@ public class NotificationService {
         this.emailDispatchService = emailDispatchService;
     }
 
-    @Transactional
     public Optional<Notification> processEvent(EventEnvelope<Map<String, Object>> envelope) {
         if (envelope == null
                 || envelope.eventId() == null || envelope.eventId().isBlank()
