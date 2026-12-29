@@ -63,10 +63,11 @@ services:
     environment:
       SERVER_PORT: 8081
       JAVA_OPTS: "-Xms64m -Xmx256m"
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/shop_auth_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-      SPRING_DATASOURCE_USERNAME: ${MYSQL_USER:-shopmini_user}
-      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:-shopmini_pass}
-      SPRING_DATASOURCE_DRIVER_CLASS_NAME: com.mysql.cj.jdbc.Driver
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: shop_auth_db
+      DB_USERNAME: ${MYSQL_USER:-shopmini_user}
+      DB_PASSWORD: ${MYSQL_PASSWORD:-shopmini_pass}
       SPRING_JPA_HIBERNATE_DDL_AUTO: update
       SPRING_RABBITMQ_HOST: rabbitmq
       SPRING_RABBITMQ_PORT: 5672
@@ -100,10 +101,11 @@ services:
     environment:
       SERVER_PORT: 8082
       JAVA_OPTS: "-Xms64m -Xmx256m"
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/shop_catalog_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-      SPRING_DATASOURCE_USERNAME: ${MYSQL_USER:-shopmini_user}
-      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:-shopmini_pass}
-      SPRING_DATASOURCE_DRIVER_CLASS_NAME: com.mysql.cj.jdbc.Driver
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: shop_catalog_db
+      DB_USERNAME: ${MYSQL_USER:-shopmini_user}
+      DB_PASSWORD: ${MYSQL_PASSWORD:-shopmini_pass}
       SPRING_JPA_HIBERNATE_DDL_AUTO: update
       SPRING_RABBITMQ_HOST: rabbitmq
       SPRING_RABBITMQ_PORT: 5672
@@ -164,10 +166,11 @@ services:
     environment:
       SERVER_PORT: 8084
       JAVA_OPTS: "-Xms64m -Xmx256m"
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/shop_order_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-      SPRING_DATASOURCE_USERNAME: ${MYSQL_USER:-shopmini_user}
-      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:-shopmini_pass}
-      SPRING_DATASOURCE_DRIVER_CLASS_NAME: com.mysql.cj.jdbc.Driver
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: shop_order_db
+      DB_USERNAME: ${MYSQL_USER:-shopmini_user}
+      DB_PASSWORD: ${MYSQL_PASSWORD:-shopmini_pass}
       SPRING_JPA_HIBERNATE_DDL_AUTO: update
       SPRING_RABBITMQ_HOST: rabbitmq
       SPRING_RABBITMQ_PORT: 5672
@@ -205,10 +208,11 @@ services:
     environment:
       SERVER_PORT: 8085
       JAVA_OPTS: "-Xms64m -Xmx256m"
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/shop_payment_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-      SPRING_DATASOURCE_USERNAME: ${MYSQL_USER:-shopmini_user}
-      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:-shopmini_pass}
-      SPRING_DATASOURCE_DRIVER_CLASS_NAME: com.mysql.cj.jdbc.Driver
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: shop_payment_db
+      DB_USERNAME: ${MYSQL_USER:-shopmini_user}
+      DB_PASSWORD: ${MYSQL_PASSWORD:-shopmini_pass}
       SPRING_JPA_HIBERNATE_DDL_AUTO: update
       SPRING_RABBITMQ_HOST: rabbitmq
       SPRING_RABBITMQ_PORT: 5672
@@ -241,10 +245,11 @@ services:
     environment:
       SERVER_PORT: 8086
       JAVA_OPTS: "-Xms64m -Xmx256m"
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/shop_notification_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-      SPRING_DATASOURCE_USERNAME: ${MYSQL_USER:-shopmini_user}
-      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:-shopmini_pass}
-      SPRING_DATASOURCE_DRIVER_CLASS_NAME: com.mysql.cj.jdbc.Driver
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: shop_notification_db
+      DB_USERNAME: ${MYSQL_USER:-shopmini_user}
+      DB_PASSWORD: ${MYSQL_PASSWORD:-shopmini_pass}
       SPRING_JPA_HIBERNATE_DDL_AUTO: update
       SPRING_RABBITMQ_HOST: rabbitmq
       SPRING_RABBITMQ_PORT: 5672
