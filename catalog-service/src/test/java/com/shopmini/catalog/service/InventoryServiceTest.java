@@ -69,7 +69,7 @@ class InventoryServiceTest {
         ProductVariant v1 = buildVariant(1L, "SKU-1", 20, 5);
         ProductVariant v2 = buildVariant(2L, "SKU-2", 10, 0);
 
-        when(reservationRepository.findByOrderId(100L)).thenReturn(List.of());
+        when(reservationRepository.findByOrderIdForUpdate(100L)).thenReturn(List.of());
         when(variantRepository.findAllByIdInForUpdate(List.of(1L, 2L))).thenReturn(List.of(v1, v2));
 
         // Request items in unsorted order to verify deterministic sorted locking
@@ -107,7 +107,7 @@ class InventoryServiceTest {
         ProductVariant v1 = buildVariant(1L, "SKU-1", 20, 5); // available = 15
         ProductVariant v2 = buildVariant(2L, "SKU-2", 10, 8); // available = 2
 
-        when(reservationRepository.findByOrderId(101L)).thenReturn(List.of());
+        when(reservationRepository.findByOrderIdForUpdate(101L)).thenReturn(List.of());
         when(variantRepository.findAllByIdInForUpdate(List.of(1L, 2L))).thenReturn(List.of(v1, v2));
 
         InventoryOperationRequest request = new InventoryOperationRequest(
@@ -143,7 +143,7 @@ class InventoryServiceTest {
         existing.setQuantity(4);
         existing.setStatus(ReservationStatus.RESERVED);
 
-        when(reservationRepository.findByOrderId(200L)).thenReturn(List.of(existing));
+        when(reservationRepository.findByOrderIdForUpdate(200L)).thenReturn(List.of(existing));
         when(variantRepository.findAllByIdInForUpdate(List.of(1L))).thenReturn(List.of(v1));
 
         InventoryOperationRequest request = new InventoryOperationRequest(
@@ -165,7 +165,7 @@ class InventoryServiceTest {
     void confirm_codFlowWithoutPriorReservation_directlyDeductsStockAndCreatesConfirmedReservation() {
         ProductVariant v1 = buildVariant(1L, "SKU-1", 20, 5); // available = 15
 
-        when(reservationRepository.findByOrderId(201L)).thenReturn(List.of());
+        when(reservationRepository.findByOrderIdForUpdate(201L)).thenReturn(List.of());
         when(variantRepository.findAllByIdInForUpdate(List.of(1L))).thenReturn(List.of(v1));
 
         InventoryOperationRequest request = new InventoryOperationRequest(
@@ -193,7 +193,7 @@ class InventoryServiceTest {
     void confirm_codFlowInsufficientAvailableStock_throwsConflictAndLeavesStockUnchanged() {
         ProductVariant v1 = buildVariant(1L, "SKU-1", 10, 8); // available = 2
 
-        when(reservationRepository.findByOrderId(202L)).thenReturn(List.of());
+        when(reservationRepository.findByOrderIdForUpdate(202L)).thenReturn(List.of());
         when(variantRepository.findAllByIdInForUpdate(List.of(1L))).thenReturn(List.of(v1));
 
         InventoryOperationRequest request = new InventoryOperationRequest(
@@ -220,7 +220,7 @@ class InventoryServiceTest {
         existing.setQuantity(2);
         existing.setStatus(ReservationStatus.CONFIRMED);
 
-        when(reservationRepository.findByOrderId(203L)).thenReturn(List.of(existing));
+        when(reservationRepository.findByOrderIdForUpdate(203L)).thenReturn(List.of(existing));
 
         inventoryService.confirm(new InventoryOperationRequest(203L, List.of(new InventoryItemRequest(1L, 2))));
 
@@ -240,7 +240,7 @@ class InventoryServiceTest {
         existing.setQuantity(5);
         existing.setStatus(ReservationStatus.RESERVED);
 
-        when(reservationRepository.findByOrderId(300L)).thenReturn(List.of(existing));
+        when(reservationRepository.findByOrderIdForUpdate(300L)).thenReturn(List.of(existing));
         when(variantRepository.findAllByIdInForUpdate(List.of(1L))).thenReturn(List.of(v1));
 
         OrderCancelledEventPayload payload = new OrderCancelledEventPayload(
@@ -276,7 +276,7 @@ class InventoryServiceTest {
         existing.setQuantity(4);
         existing.setStatus(ReservationStatus.CONFIRMED);
 
-        when(reservationRepository.findByOrderId(301L)).thenReturn(List.of(existing));
+        when(reservationRepository.findByOrderIdForUpdate(301L)).thenReturn(List.of(existing));
         when(variantRepository.findAllByIdInForUpdate(List.of(1L))).thenReturn(List.of(v1));
 
         OrderCancelledEventPayload payload = new OrderCancelledEventPayload(

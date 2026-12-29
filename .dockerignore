@@ -1,0 +1,11 @@
+.git
+.gitignore
+.env
+.superpowers
+docs
+frontend
+target
+**/target
+.idea
+.vscode
+*.iml

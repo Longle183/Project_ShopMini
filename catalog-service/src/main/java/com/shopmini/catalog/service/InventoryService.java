@@ -47,7 +47,7 @@ public class InventoryService {
 
     @Transactional
     public void reserve(InventoryOperationRequest request) {
-        List<InventoryReservation> existing = reservationRepository.findByOrderId(request.orderId());
+        List<InventoryReservation> existing = reservationRepository.findByOrderIdForUpdate(request.orderId());
         if (!existing.isEmpty()) {
             boolean allReserved = existing.stream().allMatch(r -> r.getStatus() == ReservationStatus.RESERVED);
             if (allReserved) {
@@ -94,7 +94,7 @@ public class InventoryService {
 
     @Transactional
     public void confirm(InventoryOperationRequest request) {
-        List<InventoryReservation> existing = reservationRepository.findByOrderId(request.orderId());
+        List<InventoryReservation> existing = reservationRepository.findByOrderIdForUpdate(request.orderId());
         if (!existing.isEmpty()) {
             boolean allConfirmed = existing.stream().allMatch(r -> r.getStatus() == ReservationStatus.CONFIRMED);
             if (allConfirmed) {
@@ -167,7 +167,7 @@ public class InventoryService {
 
     @Transactional
     public void release(InventoryOperationRequest request) {
-        List<InventoryReservation> existing = reservationRepository.findByOrderId(request.orderId());
+        List<InventoryReservation> existing = reservationRepository.findByOrderIdForUpdate(request.orderId());
         List<InventoryReservation> reservedList = existing.stream()
                 .filter(r -> r.getStatus() == ReservationStatus.RESERVED)
                 .toList();
@@ -198,7 +198,7 @@ public class InventoryService {
 
     @Transactional
     public void restock(InventoryOperationRequest request) {
-        List<InventoryReservation> existing = reservationRepository.findByOrderId(request.orderId());
+        List<InventoryReservation> existing = reservationRepository.findByOrderIdForUpdate(request.orderId());
         List<InventoryReservation> confirmedList = existing.stream()
                 .filter(r -> r.getStatus() == ReservationStatus.CONFIRMED)
                 .toList();

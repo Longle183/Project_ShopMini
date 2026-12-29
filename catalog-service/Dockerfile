@@ -1,9 +1,7 @@
 FROM maven:3.9.9-eclipse-temurin-21-alpine AS builder
 WORKDIR /build
 
-COPY pom.xml .
-COPY common-lib common-lib
-COPY catalog-service catalog-service
+COPY . .
 
 RUN mvn -B -q package -pl catalog-service -am -DskipTests
 
