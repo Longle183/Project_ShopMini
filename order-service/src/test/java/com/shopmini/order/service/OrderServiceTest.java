@@ -341,4 +341,38 @@ class OrderServiceTest {
         orderService.handlePaymentFailed(payload);
         verify(rabbitTemplate, times(1)).convertAndSend(eq(ShopEvents.EXCHANGE), eq(ShopEvents.ORDER_CANCELLED), any(EventEnvelope.class));
     }
+
+    @Test
+    void createOrder_paymentCreationFails_compensatesInventoryAndDoesNotClearCart() {
+        Long userId = 10L;
+        when(cartClient.getCart(userId)).thenReturn(sampleCart(userId));
+        when(orderRepository.save(any(Order.class))).thenAnswer(invocation -> {
+            Order saved = invocation.getArgument(0);
+            if (saved.getId() == null) {
+                saved.setId(601L);
+            }
+            return saved;
+        });
+        when(paymentClient.createPayment(any(PaymentCreateRequest.class)))
+                .thenThrow(new AppException(HttpStatus.SERVICE_UNAVAILABLE, "Dịch vụ thanh toán không khả dụng"));
+
+        CreateOrderRequest request = new CreateOrderRequest(
+                "Lê Văn C",
+                "0988777666",
+                "789 Cách Mạng Tháng 8, Q.10, TP.HCM",
+                null,
+                PaymentMethod.ONLINE,
+                null,
+                null
+        );
+
+        assertThatThrownBy(() -> orderService.createOrder(userId, request))
+                .isInstanceOf(AppException.class)
+                .satisfies(ex -> assertThat(((AppException) ex).getStatus()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE));
+
+        verify(catalogClient).reserveInventory(eq(601L), anyList());
+        verify(catalogClient).releaseInventory(eq(601L), anyList());
+        verify(cartClient, never()).clearCart(any());
+        verify(rabbitTemplate, never()).convertAndSend(any(String.class), any(String.class), any(Object.class));
+    }
 }

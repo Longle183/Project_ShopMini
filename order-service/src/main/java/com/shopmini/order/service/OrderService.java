@@ -81,6 +81,7 @@ public class OrderService {
 
     @Transactional
     public OrderResponse createOrder(Long userId, CreateOrderRequest request) {
+        boolean checkoutFromCart = request.items() == null || request.items().isEmpty();
         List<OrderItem> orderItems = resolveOrderItems(userId, request.items());
         if (orderItems.isEmpty()) {
             throw AppException.badRequest("Giỏ hàng trống, không thể tạo đơn hàng");
@@ -133,14 +134,16 @@ public class OrderService {
             couponRepository.save(appliedCoupon);
         }
 
-        clearCartBestEffort(userId);
-
         PaymentCreateResponse payment = createPaymentOrCompensate(savedOrder, inventoryItems);
         if (payment != null) {
             savedOrder.setPaymentId(payment.id());
             savedOrder.setPaymentStatus(payment.status());
             savedOrder.setPaymentUrl(payment.paymentUrl());
             savedOrder = orderRepository.save(savedOrder);
+        }
+
+        if (checkoutFromCart) {
+            clearCartBestEffort(userId);
         }
 
         publishOrderCreated(savedOrder);
