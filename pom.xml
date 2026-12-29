@@ -29,6 +29,7 @@
         <module>common-lib</module>
         <module>auth-service</module>
         <module>catalog-service</module>
+        <module>cart-service</module>
     </modules>
 
     <dependencyManagement>
