@@ -1,0 +1,31 @@
+# Maven & Java
+target/
+*.class
+*.jar
+*.war
+*.ear
+*.log
+
+# Node & Frontend
+node_modules/
+dist/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# IDEs & Editors
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Superpowers workflow artifacts
+.superpowers/
