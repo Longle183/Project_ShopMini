@@ -1,0 +1,43 @@
+package com.shopmini.catalog.dto;
+
+import com.shopmini.catalog.entity.Product;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+public record ProductDetailResponse(
+        Long id,
+        Long shopId,
+        Long categoryId,
+        String categoryName,
+        Long brandId,
+        String brandName,
+        String name,
+        String slug,
+        String description,
+        BigDecimal basePrice,
+        String thumbnailUrl,
+        boolean active,
+        List<ProductVariantResponse> variants
+) {
+    public static ProductDetailResponse from(Product product) {
+        List<ProductVariantResponse> variantResponses = product.getVariants().stream()
+                .map(ProductVariantResponse::from)
+                .toList();
+        return new ProductDetailResponse(
+                product.getId(),
+                product.getShopId(),
+                product.getCategory().getId(),
+                product.getCategory().getName(),
+                product.getBrand().getId(),
+                product.getBrand().getName(),
+                product.getName(),
+                product.getSlug(),
+                product.getDescription(),
+                product.getBasePrice(),
+                product.getThumbnailUrl(),
+                product.isActive(),
+                variantResponses
+        );
+    }
+}
