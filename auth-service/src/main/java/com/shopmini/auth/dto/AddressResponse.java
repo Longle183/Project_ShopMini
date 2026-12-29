@@ -1,5 +1,6 @@
 package com.shopmini.auth.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.shopmini.auth.entity.Address;
 
 import java.time.Instant;
@@ -13,6 +14,7 @@ public record AddressResponse(
         String ward,
         String district,
         String city,
+        @JsonProperty("isDefault")
         boolean isDefault,
         Instant createdAt,
         Instant updatedAt

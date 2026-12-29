@@ -46,7 +46,7 @@ public class AddressService {
         Address address = findOwnedAddress(userId, addressId);
 
         if (request.isDefault()) {
-            addressRepository.clearDefaultForUser(userId);
+            addressRepository.clearOtherDefaultsForUser(userId, addressId);
         }
 
         applyRequest(address, request, request.isDefault());

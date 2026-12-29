@@ -1,5 +1,6 @@
 package com.shopmini.auth.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
@@ -26,6 +27,7 @@ public record AddressRequest(
         @Size(max = 100, message = "Tỉnh/Thành phố tối đa 100 ký tự")
         String city,
 
+        @JsonProperty("isDefault")
         boolean isDefault
 ) {
 }
