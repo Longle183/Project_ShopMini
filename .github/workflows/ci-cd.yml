@@ -107,6 +107,7 @@ jobs:
             fi
 
             echo "==> Building and starting Docker Compose production stack"
+            export COMPOSE_PARALLEL_LIMIT=2
             docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build --remove-orphans
 
             echo "==> Cleaning unused Docker images"

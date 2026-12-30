@@ -1,9 +1,16 @@
-# Production override for VPS deployment:
+# Production override for VPS deployment (optimized for 2GB–4GB RAM VPS):
 #   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 #
 # - Exposes Frontend (Nginx + /api/ reverse proxy) on port 80 by default.
-# - Binds databases, Redis, RabbitMQ, and internal microservices to 127.0.0.1
-#   so only the public web entry point is exposed to the internet.
+# - Binds databases, Redis, RabbitMQ, and internal microservices to 127.0.0.1.
+# - Tunes JVM heap (-Xms48m -Xmx192m -XX:+UseSerialGC) and healthcheck start_period
+#   so all 11 containers boot smoothly on low-memory VPS hosts.
+
+x-prod-jvm-health: &prod-jvm-health
+  interval: 15s
+  timeout: 10s
+  retries: 12
+  start_period: 120s
 
 services:
   mysql:
@@ -18,34 +25,67 @@ services:
     ports: !override
       - "127.0.0.1:${RABBITMQ_PORT:-5672}:5672"
       - "127.0.0.1:${RABBITMQ_UI_PORT:-15672}:15672"
+    healthcheck:
+      interval: 15s
+      timeout: 10s
+      retries: 12
+      start_period: 45s
 
   auth-service:
+    environment:
+      JAVA_OPTS: "-Xms48m -Xmx192m -XX:+UseSerialGC"
     ports: !override
       - "127.0.0.1:8081:8081"
+    healthcheck:
+      <<: *prod-jvm-health
 
   catalog-service:
+    environment:
+      JAVA_OPTS: "-Xms48m -Xmx192m -XX:+UseSerialGC"
     ports: !override
       - "127.0.0.1:8082:8082"
+    healthcheck:
+      <<: *prod-jvm-health
 
   cart-service:
+    environment:
+      JAVA_OPTS: "-Xms48m -Xmx160m -XX:+UseSerialGC"
     ports: !override
       - "127.0.0.1:8083:8083"
+    healthcheck:
+      <<: *prod-jvm-health
 
   order-service:
+    environment:
+      JAVA_OPTS: "-Xms48m -Xmx192m -XX:+UseSerialGC"
     ports: !override
       - "127.0.0.1:8084:8084"
+    healthcheck:
+      <<: *prod-jvm-health
 
   payment-service:
+    environment:
+      JAVA_OPTS: "-Xms48m -Xmx160m -XX:+UseSerialGC"
     ports: !override
       - "127.0.0.1:8085:8085"
+    healthcheck:
+      <<: *prod-jvm-health
 
   notification-service:
+    environment:
+      JAVA_OPTS: "-Xms48m -Xmx160m -XX:+UseSerialGC"
     ports: !override
       - "127.0.0.1:8086:8086"
+    healthcheck:
+      <<: *prod-jvm-health
 
   api-gateway:
+    environment:
+      JAVA_OPTS: "-Xms48m -Xmx192m -XX:+UseSerialGC"
     ports: !override
       - "127.0.0.1:${GATEWAY_PORT:-8080}:8080"
+    healthcheck:
+      <<: *prod-jvm-health
 
   frontend:
     ports: !override
