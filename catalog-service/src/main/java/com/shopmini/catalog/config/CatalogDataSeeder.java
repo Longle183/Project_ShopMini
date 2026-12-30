@@ -72,7 +72,7 @@ public class CatalogDataSeeder implements ApplicationRunner {
         seedProduct(phone, apple, "iPhone 16 Pro Max", "iphone-16-pro-max",
                 "iPhone 16 Pro Max khung Titan bền bỉ, chip A18 Pro hiệu năng vượt trội, camera 48MP chuyên nghiệp.",
                 32_990_000L,
-                "https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=800",
+                "https://images.unsplash.com/photo-1592750475338-74b7b21085ab?auto=format&fit=crop&w=800&q=80",
                 List.of(
                         variant("IP16PM-256-TITAN", "256GB - Titan Tự Nhiên", "{\"storage\":\"256GB\",\"color\":\"Titan Tự Nhiên\"}", 32_990_000L, 35),
                         variant("IP16PM-512-BLACK", "512GB - Titan Đen", "{\"storage\":\"512GB\",\"color\":\"Titan Đen\"}", 38_990_000L, 25)

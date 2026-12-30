@@ -1,6 +1,7 @@
 import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import Navbar from './components/Navbar';
+import Footer from './components/Footer';
 import { useAuth } from './context/AuthContext';
 import HomePage from './pages/HomePage';
 import ProductDetailPage from './pages/ProductDetailPage';
@@ -94,11 +95,7 @@ export default function App() {
           </Routes>
         </div>
       </main>
-      <footer className="footer">
-        <div className="container">
-          © {new Date().getFullYear()} Shop Mini — Nền tảng thương mại điện tử Microservices
-        </div>
-      </footer>
+      <Footer />
     </>
   );
 }

@@ -1,20 +1,102 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useMemo, useState, useCallback } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client';
+import { useAuth } from '../context/AuthContext';
 import ProductCard from '../components/ProductCard';
 
+const HERO_SLIDES = [
+  {
+    id: 'iphone',
+    tabTitle: 'IPHONE 16 PRO MAX',
+    tabSub: 'Chính hãng VN/A · Titan',
+    eyebrow: 'FLAGSHIP MỚI NHẤT',
+    title: 'iPhone 16 Pro Max Chính Hãng',
+    desc: 'Khung Titan bền bỉ, chip A18 Pro mạnh mẽ. Nhập mã SHOPMINI10 giảm thêm 10% tối đa 500.000 ₫.',
+    ctaText: 'Xem điện thoại',
+    searchKeyword: 'iPhone',
+    gradient: 'linear-gradient(135deg, #1f2937 0%, #7f1d1d 55%, #d70018 100%)',
+    image: 'https://images.unsplash.com/photo-1592750475338-74b7b21085ab?auto=format&fit=crop&w=600&q=80',
+  },
+  {
+    id: 'macbook',
+    tabTitle: 'MACBOOK AIR M3',
+    tabSub: 'Pin 18 giờ · Siêu mỏng',
+    eyebrow: 'ƯU ĐÃI LAPTOP',
+    title: 'MacBook Air M3 13 inch',
+    desc: 'Hiệu năng bứt phá cho học tập & lập trình. Trả góp 0%, giao nhanh 2 giờ nội thành.',
+    ctaText: 'Xem laptop',
+    searchKeyword: 'MacBook',
+    gradient: 'linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #2563eb 100%)',
+    image: 'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=600&q=80',
+  },
+  {
+    id: 'galaxy',
+    tabTitle: 'GALAXY S24 ULTRA',
+    tabSub: 'Quyền năng Galaxy AI',
+    eyebrow: 'DEAL HOT SAMSUNG',
+    title: 'Samsung Galaxy S24 Ultra',
+    desc: 'Camera zoom 5x sắc nét, bút S Pen tích hợp, giá ưu đãi đặc biệt cuối tuần.',
+    ctaText: 'Khám phá ngay',
+    searchKeyword: 'Samsung',
+    gradient: 'linear-gradient(135deg, #312e81 0%, #5b21b6 55%, #9333ea 100%)',
+    image: 'https://images.unsplash.com/photo-1610945415295-d9bbf067e59c?auto=format&fit=crop&w=600&q=80',
+  },
+  {
+    id: 'sony',
+    tabTitle: 'SONY WH-1000XM5',
+    tabSub: 'Chống ồn đỉnh cao',
+    eyebrow: 'ÂM THANH CHÍNH HÃNG',
+    title: 'Tai nghe Sony & AirPods Pro 2',
+    desc: 'Âm thanh sống động, chống ồn chủ động hàng đầu. Nhập GIAM50K giảm ngay 50.000 ₫.',
+    ctaText: 'Xem phụ kiện',
+    searchKeyword: 'Tai nghe',
+    gradient: 'linear-gradient(135deg, #111827 0%, #374151 55%, #b91c1c 100%)',
+    image: 'https://images.unsplash.com/photo-1618366712010-f4ae9c647dcb?auto=format&fit=crop&w=600&q=80',
+  },
+];
+
+function useCountdown(initialSeconds = 5 * 3600 + 42 * 60 + 18) {
+  const [secondsLeft, setSecondsLeft] = useState(initialSeconds);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setSecondsLeft((prev) => (prev > 0 ? prev - 1 : initialSeconds));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [initialSeconds]);
+
+  const hours = String(Math.floor(secondsLeft / 3600)).padStart(2, '0');
+  const minutes = String(Math.floor((secondsLeft % 3600) / 60)).padStart(2, '0');
+  const seconds = String(secondsLeft % 60).padStart(2, '0');
+  return { hours, minutes, seconds };
+}
+
 export default function HomePage() {
+  const { user } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [brands, setBrands] = useState([]);
-  const [keyword, setKeyword] = useState('');
-  const [searchInput, setSearchInput] = useState('');
-  const [categoryId, setCategoryId] = useState('');
   const [brandId, setBrandId] = useState('');
+  const [sortBy, setSortBy] = useState('default');
   const [page, setPage] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
   const [totalElements, setTotalElements] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [activeSlide, setActiveSlide] = useState(0);
+  const [copiedCode, setCopiedCode] = useState('');
+
+  const keyword = searchParams.get('keyword') || '';
+  const categoryId = searchParams.get('categoryId') || '';
+  const countdown = useCountdown();
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setActiveSlide((prev) => (prev + 1) % HERO_SLIDES.length);
+    }, 5500);
+    return () => clearInterval(interval);
+  }, []);
 
   useEffect(() => {
     Promise.all([
@@ -25,9 +107,7 @@ export default function HomePage() {
         setCategories(catRes.data || []);
         setBrands(brandRes.data || []);
       })
-      .catch(() => {
-        // Non-blocking filter load error
-      });
+      .catch(() => {});
   }, []);
 
   const fetchProducts = useCallback(async () => {
@@ -56,106 +136,335 @@ export default function HomePage() {
     fetchProducts();
   }, [fetchProducts]);
 
-  const handleSearch = (e) => {
-    e.preventDefault();
+  const sortedProducts = useMemo(() => {
+    const list = [...products];
+    if (sortBy === 'price_asc') {
+      list.sort((a, b) => Number(a.basePrice || 0) - Number(b.basePrice || 0));
+    } else if (sortBy === 'price_desc') {
+      list.sort((a, b) => Number(b.basePrice || 0) - Number(a.basePrice || 0));
+    }
+    return list;
+  }, [products, sortBy]);
+
+  const flashSaleProducts = useMemo(() => products.slice(0, 4), [products]);
+
+  const selectCategory = (id) => {
+    const next = new URLSearchParams(searchParams);
+    if (id) next.set('categoryId', String(id));
+    else next.delete('categoryId');
+    setSearchParams(next);
     setPage(0);
-    setKeyword(searchInput);
   };
 
-  const handleReset = () => {
-    setSearchInput('');
-    setKeyword('');
-    setCategoryId('');
+  const applySlideSearch = (kw) => {
+    const next = new URLSearchParams();
+    next.set('keyword', kw);
+    setSearchParams(next);
     setBrandId('');
     setPage(0);
   };
 
+  const handleReset = () => {
+    setSearchParams({});
+    setBrandId('');
+    setSortBy('default');
+    setPage(0);
+  };
+
+  const handleCopyCode = (code) => {
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(code).catch(() => {});
+    }
+    setCopiedCode(code);
+    setTimeout(() => setCopiedCode(''), 2000);
+  };
+
+  const currentSlide = HERO_SLIDES[activeSlide];
+  const isFiltering = Boolean(keyword || categoryId || brandId);
+
   return (
     <div>
-      <section className="hero">
-        <div>
-          <h1>Mua sắm tiện lợi cùng Shop Mini</h1>
-          <p>
-            Sản phẩm chính hãng, giá niêm yết rõ ràng bằng VNĐ, đặt hàng nhanh chóng với COD hoặc
-            thanh toán trực tuyến an toàn.
-          </p>
-          <div className="hero-tags">
-            <span className="hero-tag">Mã giảm 10%: SHOPMINI10</span>
-            <span className="hero-tag">Giảm ngay 50.000 ₫: GIAM50K</span>
-            <span className="hero-tag">Giao hàng toàn quốc</span>
+      {!keyword && (
+        <section className="cps-hero-grid">
+          {/* Cột trái: Menu danh mục */}
+          <aside className="cps-cat-sidebar">
+            <div className="cps-cat-sidebar-title">Danh mục nổi bật</div>
+            <button
+              type="button"
+              className={`cps-cat-item${!categoryId ? ' active' : ''}`}
+              onClick={() => selectCategory('')}
+            >
+              <span className="cps-cat-item-left">
+                <span className="cps-cat-icon">★</span>
+                <span>Tất cả sản phẩm</span>
+              </span>
+              <span>›</span>
+            </button>
+            {categories.map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                className={`cps-cat-item${String(categoryId) === String(cat.id) ? ' active' : ''}`}
+                onClick={() => selectCategory(cat.id)}
+              >
+                <span className="cps-cat-item-left">
+                  <span className="cps-cat-icon">▪</span>
+                  <span>{cat.name}</span>
+                </span>
+                <span>›</span>
+              </button>
+            ))}
+          </aside>
+
+          {/* Cột giữa: Slider có thanh tab + 3 mini-banner */}
+          <div className="cps-hero-center">
+            <div className="cps-slider-card">
+              <div className="cps-slider-tabs">
+                {HERO_SLIDES.map((slide, idx) => (
+                  <button
+                    key={slide.id}
+                    type="button"
+                    className={`cps-slider-tab${activeSlide === idx ? ' active' : ''}`}
+                    onClick={() => setActiveSlide(idx)}
+                  >
+                    <div className="cps-slider-tab-title">{slide.tabTitle}</div>
+                    <div className="cps-slider-tab-sub">{slide.tabSub}</div>
+                  </button>
+                ))}
+              </div>
+
+              <div className="cps-slide-stage" style={{ background: currentSlide.gradient }}>
+                <div className="cps-slide-content">
+                  <span className="cps-slide-eyebrow">{currentSlide.eyebrow}</span>
+                  <h2>{currentSlide.title}</h2>
+                  <p>{currentSlide.desc}</p>
+                  <button
+                    type="button"
+                    className="cps-slide-cta"
+                    onClick={() => applySlideSearch(currentSlide.searchKeyword)}
+                  >
+                    {currentSlide.ctaText} →
+                  </button>
+                </div>
+                <div className="cps-slide-visual">
+                  <img src={currentSlide.image} alt={currentSlide.title} />
+                </div>
+              </div>
+            </div>
+
+            <div className="cps-mini-banners">
+              <button
+                type="button"
+                className="cps-mini-banner"
+                onClick={() => selectCategory(categories[0]?.id || '')}
+              >
+                <span className="cps-mini-banner-tag">ĐIỆN THOẠI HOT</span>
+                <span className="cps-mini-banner-title">Lên đời Flagship 2026</span>
+                <span className="cps-mini-banner-sub">Trả góp 0% · Giao nhanh 2H</span>
+              </button>
+              <button
+                type="button"
+                className="cps-mini-banner"
+                onClick={() => selectCategory(categories[1]?.id || '')}
+              >
+                <span className="cps-mini-banner-tag">LAPTOP SINH VIÊN</span>
+                <span className="cps-mini-banner-title">MacBook &amp; Galaxy Book</span>
+                <span className="cps-mini-banner-sub">Giảm thêm đến 500.000 ₫</span>
+              </button>
+              <button
+                type="button"
+                className="cps-mini-banner"
+                onClick={() => selectCategory(categories[2]?.id || '')}
+              >
+                <span className="cps-mini-banner-tag">PHỤ KIỆN CHÍNH HÃNG</span>
+                <span className="cps-mini-banner-title">Tai nghe · Loa Bluetooth</span>
+                <span className="cps-mini-banner-sub">Bảo hành 1 đổi 1 12 tháng</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Cột phải: Thành viên + Voucher copy nhanh */}
+          <aside className="cps-hero-right">
+            <div className="cps-member-card">
+              <div className="cps-member-header">
+                <div className="cps-member-avatar">
+                  {user ? (user.fullName || user.email || 'U').charAt(0).toUpperCase() : 'SM'}
+                </div>
+                <div>
+                  <div style={{ fontWeight: 800, fontSize: '0.9rem' }}>
+                    {user ? `Xin chào, ${user.fullName || user.email}` : 'Thành viên Shop Mini'}
+                  </div>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                    {user ? 'Tích điểm & nhận mã ưu đãi riêng' : 'Đăng nhập để nhận ưu đãi 10%'}
+                  </div>
+                </div>
+              </div>
+              {user ? (
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <Link to="/orders" className="btn btn-primary btn-sm" style={{ flex: 1 }}>
+                    Đơn hàng
+                  </Link>
+                  <Link to="/profile" className="btn btn-secondary btn-sm" style={{ flex: 1 }}>
+                    Hồ sơ
+                  </Link>
+                </div>
+              ) : (
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <Link to="/login" className="btn btn-primary btn-sm" style={{ flex: 1 }}>
+                    Đăng nhập
+                  </Link>
+                  <Link to="/register" className="btn btn-outline-primary btn-sm" style={{ flex: 1 }}>
+                    Đăng ký
+                  </Link>
+                </div>
+              )}
+            </div>
+
+            <div className="cps-voucher-card">
+              <div>
+                <div className="cps-voucher-code">SHOPMINI10</div>
+                <div className="cps-voucher-desc">Giảm 10% tối đa 500k (đơn từ 500k)</div>
+              </div>
+              <button
+                type="button"
+                className="cps-copy-btn"
+                onClick={() => handleCopyCode('SHOPMINI10')}
+              >
+                {copiedCode === 'SHOPMINI10' ? 'Đã chép ✓' : 'Chép mã'}
+              </button>
+            </div>
+
+            <div className="cps-voucher-card">
+              <div>
+                <div className="cps-voucher-code">GIAM50K</div>
+                <div className="cps-voucher-desc">Giảm thẳng 50.000 ₫ (đơn từ 300k)</div>
+              </div>
+              <button
+                type="button"
+                className="cps-copy-btn"
+                onClick={() => handleCopyCode('GIAM50K')}
+              >
+                {copiedCode === 'GIAM50K' ? 'Đã chép ✓' : 'Chép mã'}
+              </button>
+            </div>
+
+            <div className="cps-member-card" style={{ background: 'var(--blue-soft)', borderColor: '#bfdbfe' }}>
+              <div style={{ fontWeight: 800, fontSize: '0.84rem', color: 'var(--blue)' }}>
+                ⚡ Giao nhanh 2 giờ · Thanh toán linh hoạt
+              </div>
+              <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: 4 }}>
+                Hỗ trợ COD toàn quốc &amp; thanh toán Online xác nhận tức thì.
+              </div>
+            </div>
+          </aside>
+        </section>
+      )}
+
+      {/* HOT SALE CUỐI TUẦN */}
+      {!isFiltering && !loading && flashSaleProducts.length > 0 && (
+        <section className="flash-sale-box">
+          <div className="flash-sale-header">
+            <div className="flash-sale-title">
+              <span>🔥 HOT SALE CUỐI TUẦN</span>
+            </div>
+            <div className="flash-countdown">
+              <span>KẾT THÚC SAU:</span>
+              <span className="countdown-box">{countdown.hours}</span>
+              <span>:</span>
+              <span className="countdown-box">{countdown.minutes}</span>
+              <span>:</span>
+              <span className="countdown-box">{countdown.seconds}</span>
+            </div>
+          </div>
+          <div className="flash-sale-grid">
+            {flashSaleProducts.map((product) => (
+              <ProductCard key={`hot-${product.id}`} product={product} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Thanh lọc thương hiệu dạng Pill + Sắp xếp */}
+      <section className="catalog-toolbar">
+        <div className="catalog-toolbar-top">
+          <h2>
+            {keyword
+              ? `Kết quả tìm kiếm cho "${keyword}"`
+              : categoryId
+                ? categories.find((c) => String(c.id) === String(categoryId))?.name || 'Sản phẩm'
+                : 'Sản phẩm nổi bật'}
+            <span style={{ fontWeight: 500, fontSize: '0.88rem', color: 'var(--text-muted)', marginLeft: 8, textTransform: 'none' }}>
+              ({totalElements} sản phẩm)
+            </span>
+          </h2>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <select
+              id="sort-select"
+              name="sortBy"
+              className="select"
+              style={{ width: 'auto', padding: '7px 12px', fontSize: '0.84rem' }}
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+            >
+              <option value="default">Sắp xếp: Nổi bật</option>
+              <option value="price_asc">Giá: Thấp → Cao</option>
+              <option value="price_desc">Giá: Cao → Thấp</option>
+            </select>
+
+            {isFiltering && (
+              <button type="button" className="btn btn-secondary btn-sm" onClick={handleReset}>
+                Xóa bộ lọc
+              </button>
+            )}
           </div>
         </div>
-      </section>
 
-      <form className="filter-bar card" onSubmit={handleSearch}>
-        <input
-          type="text"
-          className="input"
-          placeholder="Tìm kiếm sản phẩm theo tên..."
-          value={searchInput}
-          onChange={(e) => setSearchInput(e.target.value)}
-        />
-        <select
-          className="select"
-          value={categoryId}
-          onChange={(e) => {
-            setCategoryId(e.target.value);
-            setPage(0);
-          }}
-        >
-          <option value="">Tất cả danh mục</option>
-          {categories.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
-        <select
-          className="select"
-          value={brandId}
-          onChange={(e) => {
-            setBrandId(e.target.value);
-            setPage(0);
-          }}
-        >
-          <option value="">Tất cả thương hiệu</option>
-          {brands.map((b) => (
-            <option key={b.id} value={b.id}>
-              {b.name}
-            </option>
-          ))}
-        </select>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <button type="submit" className="btn btn-primary">
-            Tìm kiếm
+        <div className="pill-row">
+          <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-muted)' }}>
+            Thương hiệu:
+          </span>
+          <button
+            type="button"
+            className={`filter-pill${!brandId ? ' active' : ''}`}
+            onClick={() => {
+              setBrandId('');
+              setPage(0);
+            }}
+          >
+            Tất cả
           </button>
-          {(keyword || categoryId || brandId) && (
-            <button type="button" className="btn btn-secondary" onClick={handleReset}>
-              Xóa lọc
+          {brands.map((b) => (
+            <button
+              key={b.id}
+              type="button"
+              className={`filter-pill${String(brandId) === String(b.id) ? ' active' : ''}`}
+              onClick={() => {
+                setBrandId(String(b.id));
+                setPage(0);
+              }}
+            >
+              {b.name}
             </button>
-          )}
+          ))}
         </div>
-      </form>
-
-      <div className="section-header">
-        <h2>Danh sách sản phẩm</h2>
-        <span style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-          {totalElements} sản phẩm
-        </span>
-      </div>
+      </section>
 
       {error && <div className="alert alert-error">{error}</div>}
 
       {loading ? (
         <div className="empty-state">Đang tải sản phẩm...</div>
-      ) : products.length === 0 ? (
+      ) : sortedProducts.length === 0 ? (
         <div className="card empty-state">
-          Không tìm thấy sản phẩm phù hợp. Hãy thử từ khóa hoặc bộ lọc khác.
+          <p>Không tìm thấy sản phẩm phù hợp với bộ lọc hiện tại.</p>
+          <button type="button" className="btn btn-primary" onClick={handleReset}>
+            Xem tất cả sản phẩm
+          </button>
         </div>
       ) : (
         <>
           <div className="product-grid">
-            {products.map((product) => (
+            {sortedProducts.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
           </div>
@@ -165,12 +474,12 @@ export default function HomePage() {
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
-                disabled={page <= 0}
-                onClick={() => setPage((p) => p - 1)}
+                disabled={page === 0}
+                onClick={() => setPage((p) => Math.max(0, p - 1))}
               >
-                Trang trước
+                ← Trang trước
               </button>
-              <span style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>
+              <span style={{ fontWeight: 600, fontSize: '0.9rem' }}>
                 Trang {page + 1} / {totalPages}
               </span>
               <button
@@ -179,7 +488,7 @@ export default function HomePage() {
                 disabled={page + 1 >= totalPages}
                 onClick={() => setPage((p) => p + 1)}
               >
-                Trang sau
+                Trang sau →
               </button>
             </div>
           )}
