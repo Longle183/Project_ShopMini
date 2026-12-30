@@ -2215,3 +2215,151 @@ textarea {
 .mini-star-btn.active {
   color: #f59e0b;
 }
+
+/* ==================== ORDER TRACKING TIMELINE (STEPPER) ==================== */
+.order-tracker {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px 14px 14px;
+  margin-bottom: 14px;
+}
+
+.order-steps-row {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  position: relative;
+  gap: 6px;
+}
+
+.order-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  position: relative;
+  z-index: 2;
+}
+
+.order-step::before,
+.order-step::after {
+  content: '';
+  position: absolute;
+  top: 18px;
+  height: 3px;
+  width: 50%;
+  background: #e2e8f0;
+  z-index: -1;
+}
+
+.order-step::before {
+  left: 0;
+}
+
+.order-step::after {
+  right: 0;
+}
+
+.order-step:first-child::before,
+.order-step:last-child::after {
+  display: none;
+}
+
+.order-step.done::before,
+.order-step.done::after {
+  background: var(--primary);
+}
+
+.order-step.active::before {
+  background: var(--primary);
+}
+
+.order-step-circle {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #e2e8f0;
+  color: #64748b;
+  display: grid;
+  place-items: center;
+  font-size: 0.92rem;
+  font-weight: 800;
+  margin-bottom: 7px;
+  transition: all 0.2s ease;
+  border: 2px solid #fff;
+}
+
+.order-step.done .order-step-circle {
+  background: var(--primary);
+  color: #fff;
+}
+
+.order-step.active .order-step-circle {
+  background: var(--primary);
+  color: #fff;
+  box-shadow: 0 0 0 5px rgba(37, 99, 235, 0.18);
+}
+
+.order-step-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  line-height: 1.25;
+}
+
+.order-step.done .order-step-label {
+  color: var(--text);
+}
+
+.order-step.active .order-step-label {
+  color: var(--primary);
+  font-weight: 800;
+}
+
+.order-step-hint {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.order-cancelled-banner {
+  background: var(--danger-soft);
+  border: 1px solid #fecaca;
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  color: #991b1b;
+  font-size: 0.86rem;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+@media (max-width: 640px) {
+  .order-steps-row {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .order-step {
+    flex-direction: row;
+    text-align: left;
+    gap: 10px;
+  }
+  .order-step::before,
+  .order-step::after {
+    display: none;
+  }
+  .order-step-circle {
+    width: 30px;
+    height: 30px;
+    margin-bottom: 0;
+    font-size: 0.8rem;
+  }
+}

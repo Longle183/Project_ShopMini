@@ -6,11 +6,77 @@ import MockPaymentModal from '../components/MockPaymentModal';
 export const ORDER_STATUS_META = {
   PENDING_PAYMENT: { label: 'Chờ thanh toán', cls: 'badge-warning' },
   CONFIRMED: { label: 'Đã xác nhận', cls: 'badge-info' },
-  PROCESSING: { label: 'Đang xử lý', cls: 'badge-primary' },
-  SHIPPED: { label: 'Đang giao', cls: 'badge-info' },
-  DELIVERED: { label: 'Đã giao', cls: 'badge-success' },
+  PROCESSING: { label: 'Đang chuẩn bị', cls: 'badge-primary' },
+  SHIPPED: { label: 'Đang giao hàng', cls: 'badge-info' },
+  DELIVERED: { label: 'Giao thành công', cls: 'badge-success' },
   CANCELLED: { label: 'Đã hủy', cls: 'badge-danger' },
 };
+
+const TRACKING_STEPS = [
+  { key: 'PENDING_PAYMENT', label: 'Đặt hàng', icon: '📝' },
+  { key: 'CONFIRMED', label: 'Đã xác nhận', icon: '✓' },
+  { key: 'PROCESSING', label: 'Đang chuẩn bị', icon: '📦' },
+  { key: 'SHIPPED', label: 'Đang giao hàng', icon: '🚚' },
+  { key: 'DELIVERED', label: 'Giao thành công', icon: '★' },
+];
+
+const STATUS_HINT = {
+  PENDING_PAYMENT: 'Đơn hàng đang chờ hoàn tất thanh toán Online để tiến hành xử lý.',
+  CONFIRMED: 'Đơn hàng đã được xác nhận thành công, chuẩn bị chuyển sang kho đóng gói.',
+  PROCESSING: 'Shop Mini đang kiểm tra, đóng gói cẩn thận và bàn giao cho đơn vị vận chuyển.',
+  SHIPPED: 'Đơn hàng đang trên đường giao đến địa chỉ của bạn. Vui lòng giữ liên lạc điện thoại.',
+  DELIVERED: 'Đơn hàng đã giao thành công! Cảm ơn bạn đã tin tưởng mua sắm tại Shop Mini.',
+};
+
+function OrderTrackingStepper({ order }) {
+  if (order.status === 'CANCELLED') {
+    return (
+      <div className="order-cancelled-banner">
+        <span style={{ fontSize: '1.1rem', fontWeight: 900 }}>✕</span>
+        <div>
+          <strong>Đơn hàng đã bị hủy</strong>
+          <div style={{ fontSize: '0.8rem', marginTop: 2 }}>
+            Tồn kho sản phẩm đã được hoàn lại tự động.
+            {order.paymentMethod === 'ONLINE'
+              ? ' Nếu đơn đã thanh toán, trạng thái hoàn tiền đang được xử lý.'
+              : ''}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const activeIdx = Math.max(
+    0,
+    TRACKING_STEPS.findIndex((s) => s.key === order.status)
+  );
+
+  return (
+    <div className="order-tracker">
+      <div className="order-steps-row">
+        {TRACKING_STEPS.map((step, idx) => {
+          const isDone = idx < activeIdx || order.status === 'DELIVERED';
+          const isActive = idx === activeIdx && order.status !== 'DELIVERED';
+          const cls = isActive ? 'active' : isDone ? 'done' : '';
+          return (
+            <div key={step.key} className={`order-step ${cls}`}>
+              <div className="order-step-circle">{isDone ? '✓' : step.icon}</div>
+              <div className="order-step-label">{step.label}</div>
+            </div>
+          );
+        })}
+      </div>
+      <div className="order-step-hint">
+        <span>
+          <strong>Tiến độ hiện tại:</strong> {STATUS_HINT[order.status] || 'Đang cập nhật...'}
+        </span>
+        <span style={{ color: 'var(--primary)', fontWeight: 700 }}>
+          Bước {Math.min(activeIdx + 1, 5)} / 5
+        </span>
+      </div>
+    </div>
+  );
+}
 
 export default function OrdersPage() {
   const location = useLocation();
@@ -23,6 +89,7 @@ export default function OrdersPage() {
       : {}
   );
   const [error, setError] = useState('');
+  const [statusTab, setStatusTab] = useState('ALL');
   const [payOrder, setPayOrder] = useState(null);
   const [busyId, setBusyId] = useState(null);
 
@@ -94,13 +161,45 @@ export default function OrdersPage() {
       {flash && <div className="alert alert-success">{flash}</div>}
       {error && <div className="alert alert-error">{error}</div>}
 
+      {!loading && orders.length > 0 && (
+        <div className="pill-row" style={{ marginBottom: 16 }}>
+          {[
+            { key: 'ALL', label: `Tất cả (${orders.length})` },
+            { key: 'PENDING_PAYMENT', label: 'Chờ thanh toán' },
+            { key: 'CONFIRMED', label: 'Đã xác nhận' },
+            { key: 'PROCESSING', label: 'Đang chuẩn bị' },
+            { key: 'SHIPPED', label: 'Đang giao hàng' },
+            { key: 'DELIVERED', label: 'Giao thành công' },
+            { key: 'CANCELLED', label: 'Đã hủy' },
+          ].map((tab) => {
+            const count =
+              tab.key === 'ALL'
+                ? orders.length
+                : orders.filter((o) => o.status === tab.key).length;
+            if (tab.key !== 'ALL' && count === 0) return null;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                className={`filter-pill${statusTab === tab.key ? ' active' : ''}`}
+                onClick={() => setStatusTab(tab.key)}
+              >
+                {tab.key === 'ALL' ? tab.label : `${tab.label} (${count})`}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {loading ? (
         <div className="empty-state">Đang tải đơn hàng...</div>
       ) : orders.length === 0 ? (
         <div className="card empty-state">Bạn chưa có đơn hàng nào.</div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          {orders.map((order) => {
+          {orders
+            .filter((o) => statusTab === 'ALL' || o.status === statusTab)
+            .map((order) => {
             const meta = ORDER_STATUS_META[order.status] || {
               label: order.status,
               cls: 'badge-muted',
@@ -124,6 +223,8 @@ export default function OrdersPage() {
                     <span className={`badge ${meta.cls}`}>{meta.label}</span>
                   </div>
                 </div>
+
+                <OrderTrackingStepper order={order} />
 
                 <div style={{ fontSize: '0.88rem', color: 'var(--text-muted)', marginBottom: 12 }}>
                   Người nhận: <strong>{order.shippingName}</strong> ({order.shippingPhone}) —{' '}
