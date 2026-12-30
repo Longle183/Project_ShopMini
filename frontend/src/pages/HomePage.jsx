@@ -184,6 +184,29 @@ export default function HomePage() {
 
   return (
     <div>
+      {/* Mobile quick category strip (visible when sidebar hides on mobile) */}
+      {!keyword && categories.length > 0 && (
+        <div className="mobile-cat-strip">
+          <button
+            type="button"
+            className={`filter-pill${!categoryId ? ' active' : ''}`}
+            onClick={() => selectCategory('')}
+          >
+            Tất cả
+          </button>
+          {categories.map((cat) => (
+            <button
+              key={`mob-${cat.id}`}
+              type="button"
+              className={`filter-pill${String(categoryId) === String(cat.id) ? ' active' : ''}`}
+              onClick={() => selectCategory(cat.id)}
+            >
+              {cat.name}
+            </button>
+          ))}
+        </div>
+      )}
+
       {!keyword && (
         <section className="cps-hero-grid">
           {/* Cột trái: Menu danh mục */}

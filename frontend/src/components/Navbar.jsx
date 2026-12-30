@@ -191,7 +191,7 @@ export default function Navbar() {
                     <circle cx="20" cy="21" r="1" />
                     <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
                   </svg>
-                  <span>Giỏ hàng</span>
+                  <span className="hide-xs">Giỏ hàng</span>
                   {cart.totalItems > 0 && <span className="nav-pill">{cart.totalItems}</span>}
                 </NavLink>
 
@@ -203,7 +203,7 @@ export default function Navbar() {
                     <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
                     <path d="M13.73 21a2 2 0 0 1-3.46 0" />
                   </svg>
-                  <span>Thông báo</span>
+                  <span className="hide-xs">Thông báo</span>
                   {unreadCount > 0 && <span className="nav-pill nav-pill-danger">{unreadCount}</span>}
                 </NavLink>
 
