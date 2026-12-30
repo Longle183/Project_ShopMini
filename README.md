@@ -6,7 +6,7 @@
 
 ## 1. Kiến trúc hệ thống
 
-Hệ thống tuân thủ nguyên tắc **Database-per-Service**, giao tiếp đồng bộ qua REST nội bộ cho các thao tác tức thời (giỏ hàng, giữ chỗ tồn kho, tạo phiên thanh toán) và giao tiếp bất đồng bộ qua **RabbitMQ** (Topic Exchange `shopmini.events`) cho các sự kiện nghiệp vụ (tạo đơn, xác nhận/thất bại thanh toán, cập nhật trạng thái đơn, thông báo người dùng).
+Hệ thống tuân thủ nguyên tắc **Database-per-Service**, giao tiếp đồng bộ qua REST nội bộ cho các thao tác tức thời (giỏ hàng, giữ chỗ tồn kho, tạo phiên thanh toán) và giao tiếp bất đồng bộ qua **RabbitMQ** (Topic Exchange `shop.events`) cho các sự kiện nghiệp vụ (tạo đơn, xác nhận/thất bại thanh toán, cập nhật trạng thái đơn, thông báo người dùng).
 
 ```
 [ React 18 SPA (Nginx :3000) ]
