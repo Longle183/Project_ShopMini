@@ -115,3 +115,14 @@ mvn test
 - **Thanh toán & Vận chuyển thực tế:** Kích hoạt PayOS production (`PAYOS_ENABLED=true`), bổ sung VNPay/MoMo và tích hợp hãng vận chuyển (GHN, GHTK) tính phí ship động.
 - **Quan sát hệ thống (Observability):** Tích hợp Distributed Tracing (OpenTelemetry + Zipkin/Jaeger), Prometheus + Grafana và tập trung log (ELK/Loki).
 - **Bảo mật & Triển khai:** Rate limiting tại Gateway, CI/CD tự động và triển khai trên Kubernetes (Helm charts).
+
+
+---
+
+## CI/CD & Triển khai lên VPS
+
+Dự án đã tích hợp sẵn **GitHub Actions CI/CD** (`.github/workflows/ci-cd.yml`) và cấu hình production (`docker-compose.prod.yml`):
+- **CI:** Tự động chạy `mvn -B test` (8 modules Java 21), kiểm tra `docker compose config` và build React Vite (`npm run build`) trên mọi PR/push vào `main`.
+- **CD:** Tự động SSH vào VPS, kéo code mới nhất và chạy `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build` (chỉ mở cổng `80` ra internet, khóa các cổng DB/internal về `127.0.0.1`).
+
+Xem hướng dẫn cấu hình VPS & GitHub Secrets chi tiết tại: [docs/VPS_CICD_GUIDE.md](docs/VPS_CICD_GUIDE.md).

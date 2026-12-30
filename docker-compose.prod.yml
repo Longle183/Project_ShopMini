@@ -1,0 +1,52 @@
+# Production override for VPS deployment:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# - Exposes Frontend (Nginx + /api/ reverse proxy) on port 80 by default.
+# - Binds databases, Redis, RabbitMQ, and internal microservices to 127.0.0.1
+#   so only the public web entry point is exposed to the internet.
+
+services:
+  mysql:
+    ports: !override
+      - "127.0.0.1:${MYSQL_PORT:-3307}:3306"
+
+  redis:
+    ports: !override
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+
+  rabbitmq:
+    ports: !override
+      - "127.0.0.1:${RABBITMQ_PORT:-5672}:5672"
+      - "127.0.0.1:${RABBITMQ_UI_PORT:-15672}:15672"
+
+  auth-service:
+    ports: !override
+      - "127.0.0.1:8081:8081"
+
+  catalog-service:
+    ports: !override
+      - "127.0.0.1:8082:8082"
+
+  cart-service:
+    ports: !override
+      - "127.0.0.1:8083:8083"
+
+  order-service:
+    ports: !override
+      - "127.0.0.1:8084:8084"
+
+  payment-service:
+    ports: !override
+      - "127.0.0.1:8085:8085"
+
+  notification-service:
+    ports: !override
+      - "127.0.0.1:8086:8086"
+
+  api-gateway:
+    ports: !override
+      - "127.0.0.1:${GATEWAY_PORT:-8080}:8080"
+
+  frontend:
+    ports: !override
+      - "${FRONTEND_PORT:-80}:80"

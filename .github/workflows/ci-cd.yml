@@ -1,0 +1,129 @@
+name: Shop Mini CI/CD
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: shop-mini-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci-backend:
+    name: CI — Backend (Java 21 & Maven Tests)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Run Maven unit tests (all 8 modules)
+        run: mvn -B test
+
+      - name: Validate Docker Compose configuration
+        run: |
+          docker compose config --quiet
+          docker compose -f docker-compose.yml -f docker-compose.prod.yml config --quiet
+
+  ci-frontend:
+    name: CI — Frontend (React 18 & Vite Build)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Build production bundle
+        working-directory: frontend
+        run: npm run build
+
+  cd-deploy-vps:
+    name: CD — Deploy to VPS via SSH
+    needs: [ci-backend, ci-frontend]
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check required VPS secret
+        run: |
+          if [ -z "${{ secrets.VPS_HOST }}" ] || [ -z "${{ secrets.VPS_USERNAME }}" ]; then
+            echo "::error::Thiếu GitHub Secrets VPS_HOST hoặc VPS_USERNAME. Xem hướng dẫn tại docs/VPS_CICD_GUIDE.md"
+            exit 1
+          fi
+          if [ -z "${{ secrets.VPS_SSH_KEY }}" ] && [ -z "${{ secrets.VPS_PASSWORD }}" ]; then
+            echo "::error::Cần cấu hình ít nhất một trong hai secret: VPS_SSH_KEY (khuyên dùng) hoặc VPS_PASSWORD."
+            exit 1
+          fi
+
+      - name: Deploy Shop Mini stack to VPS
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USERNAME }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          command_timeout: 20m
+          script: |
+            set -euo pipefail
+
+            DEPLOY_DIR="${{ secrets.VPS_DEPLOY_PATH || '/opt/shop-mini' }}"
+            REPO_URL="https://github.com/${{ github.repository }}.git"
+
+            echo "==> Deploying ${REPO_URL} to ${DEPLOY_DIR}"
+            if [ ! -d "${DEPLOY_DIR}/.git" ]; then
+              mkdir -p "${DEPLOY_DIR}"
+              git clone --branch main "${REPO_URL}" "${DEPLOY_DIR}"
+            fi
+
+            cd "${DEPLOY_DIR}"
+            git fetch origin main
+            git checkout main
+            git reset --hard origin/main
+
+            if [ ! -f ".env" ]; then
+              echo "==> Creating initial .env from .env.example (please customize secrets on VPS)"
+              cp .env.example .env
+            fi
+
+            echo "==> Building and starting Docker Compose production stack"
+            docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build --remove-orphans
+
+            echo "==> Cleaning unused Docker images"
+            docker image prune -f
+
+            echo "==> Checking container status"
+            docker compose -f docker-compose.yml -f docker-compose.prod.yml ps
+
+            echo "==> Waiting for API Gateway healthcheck"
+            for i in $(seq 1 20); do
+              if curl -fsS http://127.0.0.1:8080/actuator/health | grep -q '"status":"UP"'; then
+                echo "API Gateway is UP!"
+                exit 0
+              fi
+              echo "Waiting for gateway... (${i}/20)"
+              sleep 5
+            done
+
+            echo "::warning::API Gateway did not report UP within 100s; inspect 'docker compose logs'"
+            docker compose -f docker-compose.yml -f docker-compose.prod.yml ps
