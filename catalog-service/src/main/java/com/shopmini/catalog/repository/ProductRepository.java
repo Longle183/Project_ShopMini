@@ -20,4 +20,6 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
     Optional<Product> findWithDetailsById(Long id);
 
     boolean existsBySlug(String slug);
+
+    Optional<Product> findBySlug(String slug);
 }

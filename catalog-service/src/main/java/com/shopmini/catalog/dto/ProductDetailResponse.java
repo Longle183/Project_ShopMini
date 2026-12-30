@@ -18,6 +18,10 @@ public record ProductDetailResponse(
         BigDecimal basePrice,
         String thumbnailUrl,
         boolean active,
+        List<ProductSpecItem> specifications,
+        List<String> commitments,
+        List<String> highlights,
+        List<String> promotions,
         List<ProductVariantResponse> variants
 ) {
     public static ProductDetailResponse from(Product product) {
@@ -37,6 +41,10 @@ public record ProductDetailResponse(
                 product.getBasePrice(),
                 product.getThumbnailUrl(),
                 product.isActive(),
+                ProductDetailsJson.readSpecs(product.getSpecificationsJson()),
+                ProductDetailsJson.readStrings(product.getCommitmentsJson()),
+                ProductDetailsJson.readStrings(product.getHighlightsJson()),
+                ProductDetailsJson.readStrings(product.getPromotionsJson()),
                 variantResponses
         );
     }

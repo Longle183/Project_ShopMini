@@ -36,6 +36,14 @@ public record ProductRequest(
 
         Boolean active,
 
+        List<ProductSpecItem> specifications,
+
+        List<String> commitments,
+
+        List<String> highlights,
+
+        List<String> promotions,
+
         @Valid
         List<ProductVariantRequest> variants
 ) {

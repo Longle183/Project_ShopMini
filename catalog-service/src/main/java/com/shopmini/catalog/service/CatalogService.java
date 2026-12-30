@@ -6,6 +6,7 @@ import com.shopmini.catalog.dto.CategoryRequest;
 import com.shopmini.catalog.dto.CategoryResponse;
 import com.shopmini.catalog.dto.PagedResponse;
 import com.shopmini.catalog.dto.ProductDetailResponse;
+import com.shopmini.catalog.dto.ProductDetailsJson;
 import com.shopmini.catalog.dto.ProductRequest;
 import com.shopmini.catalog.dto.ProductSummaryResponse;
 import com.shopmini.catalog.dto.ProductVariantRequest;
@@ -234,6 +235,10 @@ public class CatalogService {
         product.setDescription(request.description());
         product.setBasePrice(request.basePrice());
         product.setThumbnailUrl(request.thumbnailUrl());
+        product.setSpecificationsJson(ProductDetailsJson.writeSpecs(request.specifications()));
+        product.setCommitmentsJson(ProductDetailsJson.writeStrings(request.commitments()));
+        product.setHighlightsJson(ProductDetailsJson.writeStrings(request.highlights()));
+        product.setPromotionsJson(ProductDetailsJson.writeStrings(request.promotions()));
         product.setActive(request.active() == null || request.active());
 
         if (request.variants() != null) {
@@ -273,6 +278,18 @@ public class CatalogService {
         product.setDescription(request.description());
         product.setBasePrice(request.basePrice());
         product.setThumbnailUrl(request.thumbnailUrl());
+        if (request.specifications() != null) {
+            product.setSpecificationsJson(ProductDetailsJson.writeSpecs(request.specifications()));
+        }
+        if (request.commitments() != null) {
+            product.setCommitmentsJson(ProductDetailsJson.writeStrings(request.commitments()));
+        }
+        if (request.highlights() != null) {
+            product.setHighlightsJson(ProductDetailsJson.writeStrings(request.highlights()));
+        }
+        if (request.promotions() != null) {
+            product.setPromotionsJson(ProductDetailsJson.writeStrings(request.promotions()));
+        }
         if (request.active() != null) {
             product.setActive(request.active());
         }

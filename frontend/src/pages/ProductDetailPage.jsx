@@ -5,6 +5,8 @@ import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { getDisplayDiscount, resolveProductImage } from '../components/ProductCard';
 
+const COMMITMENT_ICONS = ['✓', '🛡', '📦', '🧾'];
+
 export default function ProductDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -14,6 +16,8 @@ export default function ProductDetailPage() {
   const [product, setProduct] = useState(null);
   const [selectedVariant, setSelectedVariant] = useState(null);
   const [quantity, setQuantity] = useState(1);
+  const [stageMode, setStageMode] = useState('photo'); // 'photo' | 'highlights'
+  const [specsModalOpen, setSpecsModalOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState('');
@@ -22,6 +26,7 @@ export default function ProductDetailPage() {
   useEffect(() => {
     setLoading(true);
     setError('');
+    setStageMode('photo');
     api
       .get(`/api/v1/products/${id}`, { skipAuth: true })
       .then(({ data }) => {
@@ -56,6 +61,11 @@ export default function ProductDetailPage() {
     }
   };
 
+  const scrollToSection = (sectionId) => {
+    const el = document.getElementById(sectionId);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   if (loading) {
     return <div className="empty-state">Đang tải chi tiết sản phẩm...</div>;
   }
@@ -76,6 +86,32 @@ export default function ProductDetailPage() {
   const availableStock = selectedVariant?.availableStock ?? 0;
   const activePrice = selectedVariant?.price ?? product.basePrice;
   const { percent, originalPrice } = getDisplayDiscount({ id: product.id, basePrice: activePrice });
+  const monthlyInstallment = Math.round(Number(activePrice || 0) / 6 / 1000) * 1000;
+
+  const specifications = product.specifications || [];
+  const commitments =
+    product.commitments && product.commitments.length > 0
+      ? product.commitments
+      : [
+          'Máy mới 100%, nguyên hộp chính hãng đầy đủ phụ kiện.',
+          '1 ĐỔI 1 trong 30 ngày nếu có lỗi từ nhà sản xuất. Bảo hành 12 tháng.',
+          'Giao hàng nhanh 2 giờ nội thành, kiểm tra trước khi thanh toán.',
+          'Giá đã bao gồm VAT, hỗ trợ xuất hóa đơn điện tử.',
+        ];
+  const highlights =
+    product.highlights && product.highlights.length > 0
+      ? product.highlights
+      : [product.description || 'Sản phẩm chính hãng được phân phối trực tiếp bởi Shop Mini.'];
+  const promotions =
+    product.promotions && product.promotions.length > 0
+      ? product.promotions
+      : [
+          'Nhập mã SHOPMINI10 giảm ngay 10% (tối đa 500.000 ₫ cho đơn từ 500.000 ₫).',
+          'Nhập mã GIAM50K giảm trực tiếp 50.000 ₫ cho đơn từ 300.000 ₫.',
+          'Miễn phí giao hàng nhanh 2 giờ · Hỗ trợ thanh toán COD hoặc Online.',
+        ];
+
+  const inlineSpecs = specifications.slice(0, 7);
 
   return (
     <div>
@@ -84,170 +120,357 @@ export default function ProductDetailPage() {
         <span>›</span>
         {product.categoryName && (
           <>
-            <span>{product.categoryName}</span>
+            <Link to={`/?categoryId=${product.categoryId}`}>{product.categoryName}</Link>
             <span>›</span>
           </>
         )}
         <span style={{ color: 'var(--text)', fontWeight: 600 }}>{product.name}</span>
       </nav>
 
-      <div className="card detail-grid">
+      {/* Title & quick jump bar */}
+      <div className="pdp-header">
         <div>
-          <div className="product-thumb-wrap" style={{ borderRadius: 12, border: '1px solid var(--border)' }}>
-            <img
-              src={displayImage}
-              alt={product.name}
-              className="product-thumb"
-              onError={(e) => {
-                e.currentTarget.onerror = null;
-                e.currentTarget.src = FALLBACK_IMAGE;
-              }}
-            />
-          </div>
-
-          <div
-            style={{
-              marginTop: 14,
-              padding: 12,
-              borderRadius: 10,
-              background: 'var(--surface-alt)',
-              fontSize: '0.82rem',
-              color: 'var(--text-secondary)',
-              display: 'grid',
-              gap: 6,
-            }}
-          >
-            <div>✓ Máy mới 100%, nguyên hộp chính hãng {product.brandName || 'Shop Mini'}.</div>
-            <div>✓ 1 đổi 1 trong 30 ngày nếu có lỗi phần cứng từ nhà sản xuất.</div>
-            <div>✓ Giá sản phẩm đã bao gồm thuế VAT, hỗ trợ xuất hóa đơn điện tử.</div>
-          </div>
-        </div>
-
-        <div>
-          <div className="product-meta" style={{ marginBottom: 10 }}>
-            <span className="discount-ribbon">Giảm {percent}%</span>
-            <span className="installment-pill">Trả góp 0%</span>
-            {product.brandName && <span className="badge badge-muted">{product.brandName}</span>}
-          </div>
-
-          <h1 style={{ margin: '0 0 10px', fontSize: '1.55rem', lineHeight: 1.3 }}>{product.name}</h1>
-
-          <div className="product-price-row" style={{ marginBottom: 14 }}>
-            <span style={{ fontSize: '1.65rem', fontWeight: 900, color: 'var(--primary)' }}>
-              {formatVnd(activePrice)}
+          <h1 className="pdp-title">{product.name}</h1>
+          <div className="pdp-quick-links" style={{ marginTop: 6 }}>
+            <span className="rating-pill">
+              <span className="rating-star">★</span> 4.9 (48 đánh giá)
             </span>
-            {originalPrice > Number(activePrice || 0) && (
-              <span className="product-price-old" style={{ fontSize: '1rem' }}>
-                {formatVnd(originalPrice)}
-              </span>
+            <span>|</span>
+            <button
+              type="button"
+              className="pdp-quick-link"
+              onClick={() => setStageMode('highlights')}
+            >
+              ★ Tính năng nổi bật
+            </button>
+            <span>|</span>
+            <button
+              type="button"
+              className="pdp-quick-link"
+              onClick={() => scrollToSection('pdp-commitments')}
+            >
+              Cam kết sản phẩm
+            </button>
+            {specifications.length > 0 && (
+              <>
+                <span>|</span>
+                <button
+                  type="button"
+                  className="pdp-quick-link"
+                  onClick={() => scrollToSection('pdp-specs')}
+                >
+                  Thông số kỹ thuật
+                </button>
+              </>
             )}
           </div>
-
-          <p style={{ color: 'var(--text-secondary)', marginTop: 0, fontSize: '0.92rem' }}>
-            {product.description || 'Sản phẩm chính hãng được phân phối bởi Shop Mini.'}
-          </p>
-
-          <div>
-            <div className="form-label">Chọn phiên bản / cấu hình</div>
-            <div className="variant-list">
-              {activeVariants.map((variant) => {
-                const isSelected = selectedVariant?.id === variant.id;
-                return (
-                  <button
-                    key={variant.id}
-                    type="button"
-                    className={`variant-btn${isSelected ? ' selected' : ''}`}
-                    onClick={() => {
-                      setSelectedVariant(variant);
-                      setQuantity(1);
-                      setMessage('');
-                      setError('');
-                    }}
-                  >
-                    <div style={{ fontWeight: 800, fontSize: '0.88rem' }}>{variant.variantName}</div>
-                    <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--primary)', marginTop: 2 }}>
-                      {formatVnd(variant.price)}
-                    </div>
-                    <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: 2 }}>
-                      SKU: {variant.sku}
-                    </div>
-                    <div style={{ marginTop: 5 }}>
-                      {variant.availableStock > 0 ? (
-                        <span className="badge badge-success">Còn {variant.availableStock} sp</span>
-                      ) : (
-                        <span className="badge badge-danger">Hết hàng</span>
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="detail-promo-box">
-            <div className="detail-promo-header">🎁 Khuyến mãi đặc biệt tại Shop Mini</div>
-            <ul className="detail-promo-list">
-              <li>
-                Nhập mã <strong>SHOPMINI10</strong> giảm ngay 10% (tối đa 500.000 ₫ cho đơn từ 500.000 ₫).
-              </li>
-              <li>
-                Nhập mã <strong>GIAM50K</strong> giảm trực tiếp 50.000 ₫ cho đơn từ 300.000 ₫.
-              </li>
-              <li>Miễn phí giao hàng nhanh 2 giờ · Hỗ trợ thanh toán COD hoặc Online tiện lợi.</li>
-            </ul>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16, flexWrap: 'wrap' }}>
-            <div className="qty-control">
-              <button
-                type="button"
-                onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                disabled={quantity <= 1}
-              >
-                −
-              </button>
-              <span>{quantity}</span>
-              <button
-                type="button"
-                onClick={() => setQuantity((q) => Math.min(Math.max(1, availableStock), q + 1))}
-                disabled={quantity >= availableStock}
-              >
-                +
-              </button>
-            </div>
-
-            <button
-              type="button"
-              className="btn btn-primary"
-              style={{ flex: 1, minWidth: 160, padding: '12px 20px' }}
-              disabled={submitting || !selectedVariant || availableStock <= 0}
-              onClick={() => handleAddToCart(true)}
-            >
-              {availableStock <= 0 ? 'Hết hàng' : 'MUA NGAY'}
-            </button>
-
-            <button
-              type="button"
-              className="btn btn-outline-primary"
-              style={{ padding: '12px 18px' }}
-              disabled={submitting || !selectedVariant || availableStock <= 0}
-              onClick={() => handleAddToCart(false)}
-            >
-              {submitting ? 'Đang thêm...' : '+ Thêm vào giỏ'}
-            </button>
-          </div>
-
-          {message && (
-            <div className="alert alert-success">
-              {message}{' '}
-              <Link to="/cart" style={{ textDecoration: 'underline', fontWeight: 700 }}>
-                Xem giỏ hàng
-              </Link>
-            </div>
-          )}
-          {error && <div className="alert alert-error">{error}</div>}
+        </div>
+        <div className="product-meta">
+          <span className="discount-ribbon">Giảm {percent}%</span>
+          <span className="installment-pill">Trả góp 0%</span>
+          {product.brandName && <span className="badge badge-muted">{product.brandName}</span>}
         </div>
       </div>
+
+      {/* Main 2-column PDP grid */}
+      <div className="pdp-grid">
+        {/* LEFT COLUMN: Gallery + Cam kết sản phẩm + Thông số kỹ thuật */}
+        <div className="pdp-left-col">
+          <div className="pdp-gallery-card">
+            <div className="pdp-stage">
+              {stageMode === 'highlights' ? (
+                <div className="pdp-highlights-stage">
+                  <div className="pdp-highlights-thumb">
+                    <img
+                      src={displayImage}
+                      alt={product.name}
+                      onError={(e) => {
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = FALLBACK_IMAGE;
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <h3 className="pdp-highlights-title">★ TÍNH NĂNG NỔI BẬT</h3>
+                    <ul className="pdp-highlights-list">
+                      {highlights.map((item, idx) => (
+                        <li key={idx}>{item}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              ) : (
+                <img
+                  src={displayImage}
+                  alt={product.name}
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = FALLBACK_IMAGE;
+                  }}
+                />
+              )}
+            </div>
+
+            <div className="pdp-thumb-strip">
+              <button
+                type="button"
+                className={`pdp-thumb-btn${stageMode === 'photo' ? ' active' : ''}`}
+                onClick={() => setStageMode('photo')}
+              >
+                🖼 Ảnh sản phẩm
+              </button>
+              <button
+                type="button"
+                className={`pdp-thumb-btn${stageMode === 'highlights' ? ' active' : ''}`}
+                onClick={() => setStageMode('highlights')}
+              >
+                ★ Tính năng nổi bật
+              </button>
+            </div>
+          </div>
+
+          {/* Cam kết sản phẩm (2x2 grid) */}
+          <section id="pdp-commitments" className="pdp-section-card">
+            <div className="pdp-section-head">
+              <h2>Cam kết sản phẩm</h2>
+              <span className="badge badge-primary">Chính hãng 100%</span>
+            </div>
+            <div className="commitments-grid">
+              {commitments.map((text, idx) => (
+                <div key={idx} className="commitment-item">
+                  <span className="commitment-icon">
+                    {COMMITMENT_ICONS[idx % COMMITMENT_ICONS.length]}
+                  </span>
+                  <span>{text}</span>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Thông số kỹ thuật */}
+          <section id="pdp-specs" className="pdp-section-card">
+            <div className="pdp-section-head">
+              <h2>Thông số kỹ thuật</h2>
+              {specifications.length > 0 && (
+                <button
+                  type="button"
+                  className="pdp-quick-link"
+                  onClick={() => setSpecsModalOpen(true)}
+                >
+                  Xem tất cả ({specifications.length}) ›
+                </button>
+              )}
+            </div>
+
+            {specifications.length === 0 ? (
+              <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--text-muted)' }}>
+                Thông số kỹ thuật chi tiết đang được cập nhật.
+              </p>
+            ) : (
+              <div className="specs-table-wrap">
+                <table className="specs-table">
+                  <tbody>
+                    {inlineSpecs.map((spec, idx) => (
+                      <tr key={idx}>
+                        <td className="specs-label">{spec.label}</td>
+                        <td className="specs-value">{spec.value}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+
+          {/* Mô tả sản phẩm */}
+          {product.description && (
+            <section className="pdp-section-card">
+              <div className="pdp-section-head">
+                <h2>Mô tả chi tiết</h2>
+              </div>
+              <p style={{ margin: 0, color: 'var(--text-secondary)', lineHeight: 1.65 }}>
+                {product.description}
+              </p>
+            </section>
+          )}
+        </div>
+
+        {/* RIGHT COLUMN: Split Price + Variants + Promotions + Buy CTAs */}
+        <div className="pdp-right-col">
+          <div className="pdp-section-card">
+            <div className="pdp-price-card" style={{ marginBottom: 18 }}>
+              <div>
+                <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', fontWeight: 600 }}>
+                  Giá bán tại Shop Mini
+                </div>
+                <div className="pdp-price-main">{formatVnd(activePrice)}</div>
+                {originalPrice > Number(activePrice || 0) && (
+                  <div className="product-price-old" style={{ fontSize: '0.92rem', marginTop: 2 }}>
+                    {formatVnd(originalPrice)}
+                  </div>
+                )}
+              </div>
+              <div className="pdp-price-divider">Hoặc</div>
+              <div>
+                <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', fontWeight: 600 }}>
+                  Trả góp 0% chỉ từ
+                </div>
+                <div className="pdp-installment-price">{formatVnd(monthlyInstallment)}/tháng</div>
+                <div style={{ fontSize: '0.74rem', color: 'var(--primary)', fontWeight: 600 }}>
+                  Kỳ hạn 6 tháng · Lãi suất 0%
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div className="form-label">Chọn phiên bản / cấu hình</div>
+              <div className="variant-list">
+                {activeVariants.map((variant) => {
+                  const isSelected = selectedVariant?.id === variant.id;
+                  return (
+                    <button
+                      key={variant.id}
+                      type="button"
+                      className={`variant-btn${isSelected ? ' selected' : ''}`}
+                      onClick={() => {
+                        setSelectedVariant(variant);
+                        setQuantity(1);
+                        setMessage('');
+                        setError('');
+                      }}
+                    >
+                      {isSelected && <span className="variant-check-badge">✓</span>}
+                      <div style={{ fontWeight: 800, fontSize: '0.88rem', paddingRight: 18 }}>
+                        {variant.variantName}
+                      </div>
+                      <div style={{ fontSize: '0.86rem', fontWeight: 800, color: 'var(--primary)', marginTop: 2 }}>
+                        {formatVnd(variant.price)}
+                      </div>
+                      <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: 2 }}>
+                        SKU: {variant.sku}
+                      </div>
+                      <div style={{ marginTop: 5 }}>
+                        {variant.availableStock > 0 ? (
+                          <span className="badge badge-success">Còn {variant.availableStock} sp</span>
+                        ) : (
+                          <span className="badge badge-danger">Hết hàng</span>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="detail-promo-box">
+              <div className="detail-promo-header">🎁 Khuyến mãi đi kèm</div>
+              <ul className="promo-numbered-list">
+                {promotions.map((promo, idx) => (
+                  <li key={idx} className="promo-numbered-item">
+                    <span className="promo-num-badge">{idx + 1}</span>
+                    <span>{promo}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14, flexWrap: 'wrap' }}>
+              <div className="qty-control">
+                <button
+                  type="button"
+                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                  disabled={quantity <= 1}
+                >
+                  −
+                </button>
+                <span>{quantity}</span>
+                <button
+                  type="button"
+                  onClick={() => setQuantity((q) => Math.min(Math.max(1, availableStock), q + 1))}
+                  disabled={quantity >= availableStock}
+                >
+                  +
+                </button>
+              </div>
+
+              <button
+                type="button"
+                className="btn btn-primary"
+                style={{ flex: 1, minWidth: 165, flexDirection: 'column', gap: 2, padding: '10px 16px' }}
+                disabled={submitting || !selectedVariant || availableStock <= 0}
+                onClick={() => handleAddToCart(true)}
+              >
+                <span style={{ fontSize: '0.98rem', fontWeight: 900 }}>
+                  {availableStock <= 0 ? 'HẾT HÀNG' : 'MUA NGAY'}
+                </span>
+                {availableStock > 0 && (
+                  <span style={{ fontSize: '0.72rem', fontWeight: 500, opacity: 0.92 }}>
+                    Giao nhanh 2 giờ · COD hoặc Online
+                  </span>
+                )}
+              </button>
+
+              <button
+                type="button"
+                className="btn btn-outline-primary"
+                style={{ padding: '14px 16px' }}
+                disabled={submitting || !selectedVariant || availableStock <= 0}
+                onClick={() => handleAddToCart(false)}
+              >
+                {submitting ? 'Đang thêm...' : '+ Thêm vào giỏ'}
+              </button>
+            </div>
+
+            {message && (
+              <div className="alert alert-success" style={{ marginBottom: 0 }}>
+                {message}{' '}
+                <Link to="/cart" style={{ textDecoration: 'underline', fontWeight: 700 }}>
+                  Xem giỏ hàng
+                </Link>
+              </div>
+            )}
+            {error && (
+              <div className="alert alert-error" style={{ marginBottom: 0 }}>
+                {error}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Modal Xem tất cả Thông số kỹ thuật */}
+      {specsModalOpen && (
+        <div className="modal-backdrop" onClick={() => setSpecsModalOpen(false)}>
+          <div
+            className="modal-card"
+            style={{ maxWidth: 640, maxHeight: '85vh', overflowY: 'auto' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="section-header" style={{ marginBottom: 14 }}>
+              <h2 style={{ fontSize: '1.15rem' }}>Thông số kỹ thuật — {product.name}</h2>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => setSpecsModalOpen(false)}
+              >
+                Đóng ✕
+              </button>
+            </div>
+            <div className="specs-table-wrap">
+              <table className="specs-table">
+                <tbody>
+                  {specifications.map((spec, idx) => (
+                    <tr key={idx}>
+                      <td className="specs-label">{spec.label}</td>
+                      <td className="specs-value">{spec.value}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

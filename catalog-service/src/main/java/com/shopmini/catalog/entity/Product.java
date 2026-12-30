@@ -54,6 +54,18 @@ public class Product {
     @Column(name = "thumbnail_url", length = 500)
     private String thumbnailUrl;
 
+    @Column(name = "specifications_json", columnDefinition = "TEXT")
+    private String specificationsJson;
+
+    @Column(name = "commitments_json", columnDefinition = "TEXT")
+    private String commitmentsJson;
+
+    @Column(name = "highlights_json", columnDefinition = "TEXT")
+    private String highlightsJson;
+
+    @Column(name = "promotions_json", columnDefinition = "TEXT")
+    private String promotionsJson;
+
     @Column(nullable = false)
     private boolean active = true;
 
@@ -157,6 +169,38 @@ public class Product {
 
     public void setThumbnailUrl(String thumbnailUrl) {
         this.thumbnailUrl = thumbnailUrl;
+    }
+
+    public String getSpecificationsJson() {
+        return specificationsJson;
+    }
+
+    public void setSpecificationsJson(String specificationsJson) {
+        this.specificationsJson = specificationsJson;
+    }
+
+    public String getCommitmentsJson() {
+        return commitmentsJson;
+    }
+
+    public void setCommitmentsJson(String commitmentsJson) {
+        this.commitmentsJson = commitmentsJson;
+    }
+
+    public String getHighlightsJson() {
+        return highlightsJson;
+    }
+
+    public void setHighlightsJson(String highlightsJson) {
+        this.highlightsJson = highlightsJson;
+    }
+
+    public String getPromotionsJson() {
+        return promotionsJson;
+    }
+
+    public void setPromotionsJson(String promotionsJson) {
+        this.promotionsJson = promotionsJson;
     }
 
     public boolean isActive() {

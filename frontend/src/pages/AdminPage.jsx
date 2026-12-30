@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { api, formatDateTime, formatVnd } from '../api/client';
 import { ORDER_STATUS_META } from './OrdersPage';
+import AdminProductEditor from '../components/AdminProductEditor';
 
 const NEXT_STATUS_OPTIONS = {
   PENDING_PAYMENT: ['CONFIRMED', 'CANCELLED'],
@@ -25,6 +26,7 @@ export default function AdminPage() {
   const [brands, setBrands] = useState([]);
   const [products, setProducts] = useState([]);
   const [selectedProductDetail, setSelectedProductDetail] = useState(null);
+  const [editingProduct, setEditingProduct] = useState(null);
   const [stockInputs, setStockInputs] = useState({});
 
   // Coupons state
@@ -33,18 +35,6 @@ export default function AdminPage() {
   // Forms
   const [catForm, setCatForm] = useState({ name: '', description: '' });
   const [brandForm, setBrandForm] = useState({ name: '', description: '' });
-  const [prodForm, setProdForm] = useState({
-    name: '',
-    description: '',
-    categoryId: '',
-    brandId: '',
-    basePrice: '',
-    thumbnailUrl: '',
-    sku: '',
-    variantName: 'Tiêu chuẩn',
-    variantPrice: '',
-    stockQuantity: '20',
-  });
   const [couponForm, setCouponForm] = useState({
     code: '',
     description: '',
@@ -148,46 +138,13 @@ export default function AdminPage() {
     }
   };
 
-  const handleCreateProduct = async (e) => {
-    e.preventDefault();
+  const handleEditProduct = async (productId) => {
     try {
-      const basePrice = Number(prodForm.basePrice);
-      const variantPrice = Number(prodForm.variantPrice || prodForm.basePrice);
-      await api.post('/api/v1/admin/products', {
-        categoryId: Number(prodForm.categoryId),
-        brandId: Number(prodForm.brandId),
-        name: prodForm.name.trim(),
-        description: prodForm.description.trim(),
-        basePrice,
-        thumbnailUrl: prodForm.thumbnailUrl.trim() || null,
-        active: true,
-        variants: [
-          {
-            sku: prodForm.sku.trim(),
-            variantName: prodForm.variantName.trim() || 'Tiêu chuẩn',
-            price: variantPrice,
-            imageUrl: prodForm.thumbnailUrl.trim() || null,
-            stockQuantity: Number(prodForm.stockQuantity || 0),
-            active: true,
-          },
-        ],
-      });
-      setProdForm({
-        name: '',
-        description: '',
-        categoryId: '',
-        brandId: '',
-        basePrice: '',
-        thumbnailUrl: '',
-        sku: '',
-        variantName: 'Tiêu chuẩn',
-        variantPrice: '',
-        stockQuantity: '20',
-      });
-      notify('Tạo sản phẩm mới thành công!');
-      await loadCatalog();
+      const { data } = await api.get(`/api/v1/products/${productId}`);
+      setEditingProduct(data);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
-      fail(err, 'Không thể tạo sản phẩm');
+      fail(err, 'Không thể tải chi tiết sản phẩm để chỉnh sửa');
     }
   };
 
@@ -382,142 +339,21 @@ export default function AdminPage() {
 
       {activeTab === 'products' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-          <div className="card">
-            <h2 className="card-title">Thêm sản phẩm nhanh</h2>
-            <form onSubmit={handleCreateProduct}>
-              <div className="form-row">
-                <div className="form-group">
-                  <label className="form-label">Tên sản phẩm *</label>
-                  <input
-                    type="text"
-                    className="input"
-                    required
-                    value={prodForm.name}
-                    onChange={(e) => setProdForm({ ...prodForm, name: e.target.value })}
-                  />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Danh mục *</label>
-                  <select
-                    className="select"
-                    required
-                    value={prodForm.categoryId}
-                    onChange={(e) => setProdForm({ ...prodForm, categoryId: e.target.value })}
-                  >
-                    <option value="">-- Chọn danh mục --</option>
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Thương hiệu *</label>
-                  <select
-                    className="select"
-                    required
-                    value={prodForm.brandId}
-                    onChange={(e) => setProdForm({ ...prodForm, brandId: e.target.value })}
-                  >
-                    <option value="">-- Chọn thương hiệu --</option>
-                    {brands.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="form-row">
-                <div className="form-group">
-                  <label className="form-label">Giá cơ bản (VNĐ) *</label>
-                  <input
-                    type="number"
-                    className="input"
-                    required
-                    min="0"
-                    value={prodForm.basePrice}
-                    onChange={(e) => setProdForm({ ...prodForm, basePrice: e.target.value })}
-                  />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Ảnh đại diện (URL)</label>
-                  <input
-                    type="url"
-                    className="input"
-                    value={prodForm.thumbnailUrl}
-                    onChange={(e) => setProdForm({ ...prodForm, thumbnailUrl: e.target.value })}
-                    placeholder="https://images.unsplash.com/..."
-                  />
-                </div>
-              </div>
-
-              <div className="form-group">
-                <label className="form-label">Mô tả</label>
-                <textarea
-                  className="textarea"
-                  rows={2}
-                  value={prodForm.description}
-                  onChange={(e) => setProdForm({ ...prodForm, description: e.target.value })}
-                />
-              </div>
-
-              <div className="form-row">
-                <div className="form-group">
-                  <label className="form-label">SKU biến thể *</label>
-                  <input
-                    type="text"
-                    className="input"
-                    required
-                    value={prodForm.sku}
-                    onChange={(e) => setProdForm({ ...prodForm, sku: e.target.value })}
-                    placeholder="VD: SP-NEW-001"
-                  />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Tên biến thể *</label>
-                  <input
-                    type="text"
-                    className="input"
-                    required
-                    value={prodForm.variantName}
-                    onChange={(e) => setProdForm({ ...prodForm, variantName: e.target.value })}
-                  />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Giá biến thể (VNĐ)</label>
-                  <input
-                    type="number"
-                    className="input"
-                    min="0"
-                    value={prodForm.variantPrice}
-                    onChange={(e) => setProdForm({ ...prodForm, variantPrice: e.target.value })}
-                    placeholder="Mặc định = giá cơ bản"
-                  />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Tồn kho ban đầu *</label>
-                  <input
-                    type="number"
-                    className="input"
-                    required
-                    min="0"
-                    value={prodForm.stockQuantity}
-                    onChange={(e) => setProdForm({ ...prodForm, stockQuantity: e.target.value })}
-                  />
-                </div>
-              </div>
-
-              <button type="submit" className="btn btn-primary">
-                Tạo sản phẩm
-              </button>
-            </form>
-          </div>
+          <AdminProductEditor
+            categories={categories}
+            brands={brands}
+            editingProduct={editingProduct}
+            onCancelEdit={() => setEditingProduct(null)}
+            onSaved={async (msg) => {
+              setEditingProduct(null);
+              notify(msg);
+              await loadCatalog();
+            }}
+            onError={fail}
+          />
 
           <div className="card">
-            <h2 className="card-title">Danh sách sản phẩm & Cập nhật tồn kho</h2>
+            <h2 className="card-title">Danh sách sản phẩm &amp; Quản lý</h2>
             <div className="table-wrap">
               <table className="table">
                 <thead>
@@ -527,7 +363,7 @@ export default function AdminPage() {
                     <th>Danh mục</th>
                     <th>Thương hiệu</th>
                     <th>Giá cơ bản</th>
-                    <th>Tồn kho</th>
+                    <th>Thao tác</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -541,13 +377,22 @@ export default function AdminPage() {
                       <td>{p.brandName}</td>
                       <td>{formatVnd(p.basePrice)}</td>
                       <td>
-                        <button
-                          type="button"
-                          className="btn btn-secondary btn-sm"
-                          onClick={() => handleInspectProduct(p.id)}
-                        >
-                          Quản lý biến thể
-                        </button>
+                        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                          <button
+                            type="button"
+                            className="btn btn-primary btn-sm"
+                            onClick={() => handleEditProduct(p.id)}
+                          >
+                            Chỉnh sửa
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            onClick={() => handleInspectProduct(p.id)}
+                          >
+                            Tồn kho
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
