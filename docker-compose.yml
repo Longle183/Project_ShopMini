@@ -77,7 +77,7 @@ services:
       JWT_ACCESS_EXPIRATION_MS: ${JWT_ACCESS_EXPIRATION_MS:-900000}
       JWT_REFRESH_EXPIRATION_MS: ${JWT_REFRESH_EXPIRATION_MS:-604800000}
     ports:
-      - "8081:8081"
+      - "${AUTH_PORT:-8081}:8081"
     depends_on:
       mysql:
         condition: service_healthy
@@ -112,7 +112,7 @@ services:
       SPRING_RABBITMQ_USERNAME: ${RABBITMQ_USER:-shopmini}
       SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASS:-shopmini_pass}
     ports:
-      - "8082:8082"
+      - "${CATALOG_PORT:-8082}:8082"
     depends_on:
       mysql:
         condition: service_healthy
@@ -142,7 +142,7 @@ services:
       CATALOG_SERVICE_URL: http://catalog-service:8082
       CART_TTL_DAYS: ${CART_TTL_DAYS:-30}
     ports:
-      - "8083:8083"
+      - "${CART_PORT:-8083}:8083"
     depends_on:
       redis:
         condition: service_healthy
@@ -180,7 +180,7 @@ services:
       CART_SERVICE_URL: http://cart-service:8083
       PAYMENT_SERVICE_URL: http://payment-service:8085
     ports:
-      - "8084:8084"
+      - "${ORDER_PORT:-8084}:8084"
     depends_on:
       mysql:
         condition: service_healthy
@@ -221,7 +221,7 @@ services:
       PAYOS_ENABLED: ${PAYOS_ENABLED:-false}
       PAYOS_CHECKSUM_KEY: ${PAYOS_CHECKSUM_KEY:-dev-payos-checksum-key}
     ports:
-      - "8085:8085"
+      - "${PAYMENT_PORT:-8085}:8085"
     depends_on:
       mysql:
         condition: service_healthy
@@ -258,7 +258,7 @@ services:
       MAIL_ENABLED: ${MAIL_ENABLED:-false}
       MAIL_FROM: ${MAIL_FROM:-no-reply@shopmini.vn}
     ports:
-      - "8086:8086"
+      - "${NOTIFICATION_PORT:-8086}:8086"
     depends_on:
       mysql:
         condition: service_healthy
@@ -292,7 +292,7 @@ services:
       PAYMENT_SERVICE_URL: http://payment-service:8085
       NOTIFICATION_SERVICE_URL: http://notification-service:8086
     ports:
-      - "8080:8080"
+      - "${GATEWAY_PORT:-8080}:8080"
     depends_on:
       auth-service:
         condition: service_healthy
@@ -312,6 +312,26 @@ services:
       timeout: 5s
       retries: 8
       start_period: 30s
+    networks:
+      - shopmini-net
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: shopmini-frontend
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-3000}:80"
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:80/ > /dev/null"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
     networks:
       - shopmini-net
 

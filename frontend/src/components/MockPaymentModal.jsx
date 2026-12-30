@@ -1,0 +1,111 @@
+import React, { useState } from 'react';
+import { api, formatVnd } from '../api/client';
+
+export default function MockPaymentModal({ order, onClose, onCompleted }) {
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+
+  if (!order) return null;
+
+  const resolvePaymentId = async () => {
+    if (order.paymentId) return order.paymentId;
+    const { data } = await api.get(`/api/v1/payments/order/${order.id}`);
+    return data?.id;
+  };
+
+  const handleConfirm = async () => {
+    setSubmitting(true);
+    setError('');
+    try {
+      const paymentId = await resolvePaymentId();
+      await api.post(`/api/v1/payments/${paymentId}/mock-confirm`);
+      window.dispatchEvent(new CustomEvent('shopmini:notifications-updated'));
+      onCompleted('success', 'Thanh toán thành công! Đơn hàng đã được xác nhận.');
+    } catch (err) {
+      setError(err.message || 'Không thể xác nhận thanh toán');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleFail = async () => {
+    setSubmitting(true);
+    setError('');
+    try {
+      const paymentId = await resolvePaymentId();
+      await api.post(`/api/v1/payments/${paymentId}/mock-fail`, {
+        reason: 'Người dùng giả lập thanh toán thất bại',
+      });
+      window.dispatchEvent(new CustomEvent('shopmini:notifications-updated'));
+      onCompleted('failed', 'Thanh toán thất bại. Đơn hàng đã được hủy và hoàn lại tồn kho.');
+    } catch (err) {
+      setError(err.message || 'Không thể xử lý thanh toán thất bại');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="modal-backdrop" role="dialog" aria-modal="true">
+      <div className="modal-card">
+        <div className="section-header" style={{ marginBottom: 12 }}>
+          <h2 style={{ fontSize: '1.2rem' }}>Cổng thanh toán mô phỏng</h2>
+          <span className="badge badge-info">ONLINE</span>
+        </div>
+
+        <p style={{ color: 'var(--text-muted)', marginTop: 0 }}>
+          Môi trường sandbox mô phỏng thanh toán trực tuyến (PayOS / QR) cho đơn hàng của bạn.
+        </p>
+
+        <div
+          style={{
+            background: 'var(--surface-alt)',
+            padding: 16,
+            borderRadius: 10,
+            marginBottom: 16,
+          }}
+        >
+          <div className="summary-row">
+            <span>Mã đơn hàng</span>
+            <strong>{order.orderCode}</strong>
+          </div>
+          <div className="summary-row" style={{ marginBottom: 0 }}>
+            <span>Số tiền thanh toán</span>
+            <strong style={{ color: 'var(--primary)', fontSize: '1.15rem' }}>
+              {formatVnd(order.finalAmount)}
+            </strong>
+          </div>
+        </div>
+
+        {error && <div className="alert alert-error">{error}</div>}
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <button
+            type="button"
+            className="btn btn-success"
+            disabled={submitting}
+            onClick={handleConfirm}
+          >
+            {submitting ? 'Đang xử lý...' : 'Giả lập thanh toán thành công'}
+          </button>
+          <button
+            type="button"
+            className="btn btn-danger"
+            disabled={submitting}
+            onClick={handleFail}
+          >
+            {submitting ? 'Đang xử lý...' : 'Giả lập thanh toán thất bại'}
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={submitting}
+            onClick={onClose}
+          >
+            Để sau (xem trong Đơn hàng)
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
