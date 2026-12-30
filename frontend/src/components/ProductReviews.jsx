@@ -30,13 +30,16 @@ function renderStars(count) {
 }
 
 export default function ProductReviews({ product, onSummaryLoaded }) {
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const [summary, setSummary] = useState(null);
   const [ratingFilter, setRatingFilter] = useState(null);
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [replyingId, setReplyingId] = useState(null);
+  const [replyText, setReplyText] = useState('');
+  const [replySaving, setReplySaving] = useState(false);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
 
@@ -102,6 +105,43 @@ export default function ProductReviews({ product, onSummaryLoaded }) {
       setError(err.message || 'Không thể gửi đánh giá');
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleOpenReply = (rev) => {
+    setReplyingId(rev.id);
+    setReplyText(rev.adminReply || '');
+    setError('');
+  };
+
+  const handleSendReply = async (reviewId) => {
+    if (!replyText.trim()) return;
+    setReplySaving(true);
+    setError('');
+    try {
+      await api.post(`/api/v1/admin/products/reviews/${reviewId}/reply`, {
+        reply: replyText.trim(),
+      });
+      setReplyingId(null);
+      setReplyText('');
+      setSuccessMsg('Đã gửi phản hồi QTV thành công!');
+      await loadReviews();
+    } catch (err) {
+      setError(err.message || 'Không thể gửi phản hồi QTV');
+    } finally {
+      setReplySaving(false);
+    }
+  };
+
+  const handleDeleteReview = async (reviewId) => {
+    if (!window.confirm('Bạn có chắc muốn xóa đánh giá này?')) return;
+    setError('');
+    try {
+      await api.delete(`/api/v1/admin/products/reviews/${reviewId}`);
+      setSuccessMsg('Đã xóa đánh giá.');
+      await loadReviews();
+    } catch (err) {
+      setError(err.message || 'Không thể xóa đánh giá');
     }
   };
 
@@ -292,11 +332,33 @@ export default function ProductReviews({ product, onSummaryLoaded }) {
                     {rev.comment}
                   </p>
 
-                  <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
-                    🕒 Đánh giá đã đăng vào {formatDateTime(rev.createdAt)}
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
+                    <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                      🕒 Đánh giá đã đăng vào {formatDateTime(rev.createdAt)}
+                    </div>
+                    {isAdmin && (
+                      <div style={{ display: 'flex', gap: 8 }}>
+                        <button
+                          type="button"
+                          className="pdp-quick-link"
+                          style={{ fontSize: '0.78rem' }}
+                          onClick={() => handleOpenReply(rev)}
+                        >
+                          {rev.adminReply ? '✎ Sửa phản hồi QTV' : '💬 Phản hồi (QTV)'}
+                        </button>
+                        <button
+                          type="button"
+                          className="pdp-quick-link"
+                          style={{ fontSize: '0.78rem', color: 'var(--danger)' }}
+                          onClick={() => handleDeleteReview(rev.id)}
+                        >
+                          Xóa
+                        </button>
+                      </div>
+                    )}
                   </div>
 
-                  {rev.adminReply && (
+                  {rev.adminReply && replyingId !== rev.id && (
                     <div className="review-reply-box">
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
                         <strong style={{ fontSize: '0.84rem' }}>Quản trị viên</strong>
@@ -310,6 +372,43 @@ export default function ProductReviews({ product, onSummaryLoaded }) {
                       <p style={{ margin: 0, fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
                         {rev.adminReply}
                       </p>
+                    </div>
+                  )}
+
+                  {isAdmin && replyingId === rev.id && (
+                    <div className="review-reply-box" style={{ marginTop: 10 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>
+                        <strong style={{ fontSize: '0.84rem' }}>Phản hồi với tư cách Quản trị viên</strong>
+                        <span className="review-qtv-badge">QTV</span>
+                      </div>
+                      <textarea
+                        className="textarea"
+                        rows={2}
+                        placeholder="Nhập nội dung phản hồi khách hàng..."
+                        value={replyText}
+                        onChange={(e) => setReplyText(e.target.value)}
+                        style={{ marginBottom: 8 }}
+                      />
+                      <div style={{ display: 'flex', gap: 8 }}>
+                        <button
+                          type="button"
+                          className="btn btn-primary btn-sm"
+                          disabled={replySaving || !replyText.trim()}
+                          onClick={() => handleSendReply(rev.id)}
+                        >
+                          {replySaving ? 'Đang gửi...' : 'Gửi phản hồi QTV'}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => {
+                            setReplyingId(null);
+                            setReplyText('');
+                          }}
+                        >
+                          Hủy
+                        </button>
+                      </div>
                     </div>
                   )}
                 </div>
