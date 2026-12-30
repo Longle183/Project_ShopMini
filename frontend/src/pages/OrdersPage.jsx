@@ -17,22 +17,37 @@ export default function OrdersPage() {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [flash, setFlash] = useState(location.state?.flash || '');
+  const [syncedOverrides, setSyncedOverrides] = useState(() =>
+    location.state?.syncedOrderId && location.state?.syncedStatus
+      ? { [location.state.syncedOrderId]: location.state.syncedStatus }
+      : {}
+  );
   const [error, setError] = useState('');
   const [payOrder, setPayOrder] = useState(null);
   const [busyId, setBusyId] = useState(null);
+
+  const applyOverrides = useCallback((list, overrides) => {
+    return (list || []).map((o) => {
+      const override = overrides[o.id];
+      if (override && o.status === 'PENDING_PAYMENT') {
+        return { ...o, status: override };
+      }
+      return o;
+    });
+  }, []);
 
   const loadOrders = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
       const { data } = await api.get('/api/v1/orders?page=0&size=20');
-      setOrders(data?.content || []);
+      setOrders(applyOverrides(data?.content || [], syncedOverrides));
     } catch (err) {
       setError(err.message || 'Không thể tải danh sách đơn hàng');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [applyOverrides, syncedOverrides]);
 
   useEffect(() => {
     loadOrders();
@@ -198,7 +213,13 @@ export default function OrdersPage() {
         <MockPaymentModal
           order={payOrder}
           onClose={() => setPayOrder(null)}
-          onCompleted={(_, msg) => {
+          onCompleted={(result, msg) => {
+            const paidOrderId = payOrder.id;
+            const nextStatus = result === 'success' ? 'CONFIRMED' : 'CANCELLED';
+            setSyncedOverrides((prev) => ({ ...prev, [paidOrderId]: nextStatus }));
+            setOrders((prev) =>
+              prev.map((o) => (o.id === paidOrderId ? { ...o, status: nextStatus } : o))
+            );
             setPayOrder(null);
             setFlash(msg);
             loadOrders();

@@ -349,9 +349,16 @@ export default function CheckoutPage() {
             setPendingOnlineOrder(null);
             navigate('/orders');
           }}
-          onCompleted={(_, msg) => {
+          onCompleted={(result, msg) => {
+            const paidOrderId = pendingOnlineOrder.id;
             setPendingOnlineOrder(null);
-            navigate('/orders', { state: { flash: msg } });
+            navigate('/orders', {
+              state: {
+                flash: msg,
+                syncedOrderId: paidOrderId,
+                syncedStatus: result === 'success' ? 'CONFIRMED' : 'CANCELLED',
+              },
+            });
           }}
         />
       )}
