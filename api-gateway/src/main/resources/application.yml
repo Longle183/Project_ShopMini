@@ -37,6 +37,11 @@ spring:
           predicates:
             - Path=/api/v1/notifications/**
 
+        - id: block-internal
+          uri: no://op
+          predicates:
+            - Path=/internal/**
+
 app:
   jwt:
     secret: ${JWT_SECRET:shop-mini-dev-jwt-secret-key-change-me-32bytes}
