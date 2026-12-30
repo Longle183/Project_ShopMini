@@ -1,19 +1,19 @@
 :root {
-  --bg: #f4f6f8;
+  --bg: #f1f5f9;
   --surface: #ffffff;
-  --surface-alt: #f3f4f6;
-  --text: #111827;
-  --text-secondary: #4b5563;
-  --text-muted: #6b7280;
-  --border: #e5e7eb;
-  --primary: #d70018;
-  --primary-hover: #b80015;
-  --primary-soft: #fff1f2;
-  --primary-grad: linear-gradient(180deg, #e45464 0%, #d70018 45%, #c80016 100%);
-  --blue: #2563eb;
-  --blue-soft: #eff6ff;
-  --purple: #5b21b6;
-  --purple-soft: #ede9fe;
+  --surface-alt: #f8fafc;
+  --text: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #64748b;
+  --border: #e2e8f0;
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --primary-soft: #eff6ff;
+  --primary-grad: linear-gradient(135deg, #0f172a 0%, #1e3a8a 58%, #1d4ed8 100%);
+  --blue: #0284c7;
+  --blue-soft: #e0f2fe;
+  --purple: #4338ca;
+  --purple-soft: #eef2ff;
   --amber: #f59e0b;
   --star: #facc15;
   --success: #16a34a;
@@ -26,8 +26,8 @@
   --info-soft: #e0f2fe;
   --radius: 12px;
   --radius-sm: 8px;
-  --shadow: 0 1px 3px rgba(17, 24, 39, 0.08), 0 1px 2px rgba(17, 24, 39, 0.04);
-  --shadow-md: 0 10px 24px -6px rgba(17, 24, 39, 0.12), 0 4px 10px -4px rgba(17, 24, 39, 0.06);
+  --shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 10px 24px -6px rgba(15, 23, 42, 0.14), 0 4px 10px -4px rgba(15, 23, 42, 0.06);
 }
 
 * {
@@ -67,10 +67,10 @@ textarea {
   padding: 0 16px;
 }
 
-/* ==================== TOP PROMO BAR & STICKY RED HEADER ==================== */
+/* ==================== TOP PROMO BAR & STICKY NAVY HEADER ==================== */
 .top-promo-bar {
-  background: #111827;
-  color: #fef08a;
+  background: #020617;
+  color: #7dd3fc;
   font-size: 0.78rem;
   font-weight: 600;
   padding: 6px 0;
@@ -90,7 +90,7 @@ textarea {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #facc15;
+  background: #38bdf8;
   display: inline-block;
 }
 
@@ -100,7 +100,7 @@ textarea {
   z-index: 50;
   background: var(--primary-grad);
   color: #fff;
-  box-shadow: 0 4px 14px rgba(215, 0, 24, 0.22);
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.28);
 }
 
 .usp-strip {
@@ -290,8 +290,8 @@ textarea {
 }
 
 .nav-pill {
-  background: #facc15;
-  color: #111827;
+  background: #38bdf8;
+  color: #0f172a;
   font-size: 0.7rem;
   font-weight: 800;
   padding: 1px 6px;
@@ -302,8 +302,8 @@ textarea {
 }
 
 .nav-pill-danger {
-  background: #fef08a;
-  color: #991b1b;
+  background: #f59e0b;
+  color: #0f172a;
 }
 
 @media (max-width: 860px) {
@@ -605,7 +605,7 @@ textarea {
   border-radius: 10px;
   padding: 11px 12px;
   box-shadow: var(--shadow);
-  border: 1px dashed #fca5a5;
+  border: 1px dashed #93c5fd;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -671,12 +671,12 @@ textarea {
 
 /* ==================== FLASH SALE SECTION ==================== */
 .flash-sale-box {
-  background: linear-gradient(135deg, #c81018 0%, #d70018 60%, #e11d48 100%);
-  border: 2.5px solid #fbbf24;
+  background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #1d4ed8 100%);
+  border: 2px solid #38bdf8;
   border-radius: 16px;
   padding: 18px 16px 18px;
   margin-bottom: 22px;
-  box-shadow: 0 10px 24px rgba(215, 0, 24, 0.18);
+  box-shadow: 0 12px 26px rgba(15, 23, 42, 0.22);
 }
 
 .flash-sale-header {
@@ -692,7 +692,7 @@ textarea {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: #fef08a;
+  color: #38bdf8;
   font-size: 1.25rem;
   font-weight: 900;
   letter-spacing: 0.02em;
@@ -837,7 +837,7 @@ textarea {
 .product-card:hover {
   transform: translateY(-4px);
   box-shadow: var(--shadow-md);
-  border-color: #fca5a5;
+  border-color: #93c5fd;
 }
 
 .product-badges-top {
@@ -849,7 +849,7 @@ textarea {
 }
 
 .discount-ribbon {
-  background: var(--primary);
+  background: linear-gradient(135deg, #1d4ed8 0%, #0284c7 100%);
   color: #fff;
   font-size: 0.7rem;
   font-weight: 800;
@@ -858,13 +858,13 @@ textarea {
 }
 
 .installment-pill {
-  background: var(--blue-soft);
-  color: var(--blue);
+  background: #f0fdfa;
+  color: #0f766e;
   font-size: 0.69rem;
   font-weight: 700;
   padding: 3px 7px;
   border-radius: 6px;
-  border: 1px solid #dbeafe;
+  border: 1px solid #ccfbf1;
 }
 
 .product-thumb-wrap {
@@ -1137,7 +1137,7 @@ textarea {
 .select:focus,
 .textarea:focus {
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(215, 0, 24, 0.12);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
 }
 
 .form-row {
@@ -1337,7 +1337,7 @@ textarea {
 }
 
 .variant-btn:hover {
-  border-color: #fca5a5;
+  border-color: #93c5fd;
 }
 
 .variant-btn.selected {
@@ -1346,7 +1346,7 @@ textarea {
 }
 
 .detail-promo-box {
-  border: 1px solid #fecaca;
+  border: 1px solid #bfdbfe;
   border-radius: 10px;
   overflow: hidden;
   margin-bottom: 18px;
@@ -1358,7 +1358,7 @@ textarea {
   font-weight: 800;
   font-size: 0.86rem;
   padding: 9px 14px;
-  border-bottom: 1px solid #fecaca;
+  border-bottom: 1px solid #bfdbfe;
 }
 
 .detail-promo-list {

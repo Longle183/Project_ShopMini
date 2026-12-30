@@ -14,7 +14,7 @@ const HERO_SLIDES = [
     desc: 'Khung Titan bền bỉ, chip A18 Pro mạnh mẽ. Nhập mã SHOPMINI10 giảm thêm 10% tối đa 500.000 ₫.',
     ctaText: 'Xem điện thoại',
     searchKeyword: 'iPhone',
-    gradient: 'linear-gradient(135deg, #1f2937 0%, #7f1d1d 55%, #d70018 100%)',
+    gradient: 'linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #0284c7 100%)',
     image: 'https://images.unsplash.com/photo-1592750475338-74b7b21085ab?auto=format&fit=crop&w=600&q=80',
   },
   {
@@ -50,7 +50,7 @@ const HERO_SLIDES = [
     desc: 'Âm thanh sống động, chống ồn chủ động hàng đầu. Nhập GIAM50K giảm ngay 50.000 ₫.',
     ctaText: 'Xem phụ kiện',
     searchKeyword: 'Tai nghe',
-    gradient: 'linear-gradient(135deg, #111827 0%, #374151 55%, #b91c1c 100%)',
+    gradient: 'linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #0f766e 100%)',
     image: 'https://images.unsplash.com/photo-1618366712010-f4ae9c647dcb?auto=format&fit=crop&w=600&q=80',
   },
 ];
