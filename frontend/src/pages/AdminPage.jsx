@@ -32,6 +32,10 @@ export default function AdminPage() {
   // Coupons state
   const [coupons, setCoupons] = useState([]);
 
+  // Reviews state
+  const [reviews, setReviews] = useState([]);
+  const [replyInputs, setReplyInputs] = useState({});
+
   // Forms
   const [catForm, setCatForm] = useState({ name: '', description: '' });
   const [brandForm, setBrandForm] = useState({ name: '', description: '' });
@@ -90,11 +94,27 @@ export default function AdminPage() {
     }
   }, []);
 
+  const loadReviews = useCallback(async () => {
+    try {
+      const { data } = await api.get('/api/v1/admin/products/reviews?page=0&size=50');
+      const list = data?.content || [];
+      setReviews(list);
+      const init = {};
+      list.forEach((r) => {
+        init[r.id] = r.adminReply || '';
+      });
+      setReplyInputs(init);
+    } catch (err) {
+      fail(err, 'Không thể tải danh sách đánh giá');
+    }
+  }, []);
+
   useEffect(() => {
     if (activeTab === 'orders') loadOrders();
     if (activeTab === 'products' || activeTab === 'taxonomy') loadCatalog();
     if (activeTab === 'coupons') loadCoupons();
-  }, [activeTab, loadOrders, loadCatalog, loadCoupons]);
+    if (activeTab === 'reviews') loadReviews();
+  }, [activeTab, loadOrders, loadCatalog, loadCoupons, loadReviews]);
 
   const handleUpdateOrderStatus = async (orderId, nextStatus) => {
     try {
@@ -205,6 +225,28 @@ export default function AdminPage() {
     }
   };
 
+  const handleReplyReview = async (reviewId) => {
+    const text = (replyInputs[reviewId] || '').trim();
+    if (!text) return;
+    try {
+      await api.post(`/api/v1/admin/products/reviews/${reviewId}/reply`, { reply: text });
+      notify(`Đã gửi phản hồi QTV cho đánh giá #${reviewId}!`);
+      await loadReviews();
+    } catch (err) {
+      fail(err, 'Không thể gửi phản hồi');
+    }
+  };
+
+  const handleDeleteReview = async (reviewId) => {
+    try {
+      await api.delete(`/api/v1/admin/products/reviews/${reviewId}`);
+      notify(`Đã xóa đánh giá #${reviewId}`);
+      await loadReviews();
+    } catch (err) {
+      fail(err, 'Không thể xóa đánh giá');
+    }
+  };
+
   return (
     <div>
       <div className="section-header">
@@ -240,6 +282,13 @@ export default function AdminPage() {
           onClick={() => setActiveTab('coupons')}
         >
           Mã giảm giá
+        </button>
+        <button
+          type="button"
+          className={`tab-btn${activeTab === 'reviews' ? ' active' : ''}`}
+          onClick={() => setActiveTab('reviews')}
+        >
+          Đánh giá
         </button>
       </div>
 
@@ -287,7 +336,29 @@ export default function AdminPage() {
                     cls: 'badge-muted',
                   };
                   const nextStates = NEXT_STATUS_OPTIONS[order.status] || [];
-                  return (
+                  const handleReplyReview = async (reviewId) => {
+    const text = (replyInputs[reviewId] || '').trim();
+    if (!text) return;
+    try {
+      await api.post(`/api/v1/admin/products/reviews/${reviewId}/reply`, { reply: text });
+      notify(`Đã gửi phản hồi QTV cho đánh giá #${reviewId}!`);
+      await loadReviews();
+    } catch (err) {
+      fail(err, 'Không thể gửi phản hồi');
+    }
+  };
+
+  const handleDeleteReview = async (reviewId) => {
+    try {
+      await api.delete(`/api/v1/admin/products/reviews/${reviewId}`);
+      notify(`Đã xóa đánh giá #${reviewId}`);
+      await loadReviews();
+    } catch (err) {
+      fail(err, 'Không thể xóa đánh giá');
+    }
+  };
+
+  return (
                     <tr key={order.id}>
                       <td>
                         <strong>{order.orderCode}</strong>
@@ -674,6 +745,77 @@ export default function AdminPage() {
               </table>
             </div>
           </div>
+        </div>
+      )}
+
+      {activeTab === 'reviews' && (
+        <div className="card">
+          <h2 className="card-title">Quản lý &amp; Phản hồi đánh giá ({reviews.length})</h2>
+          {reviews.length === 0 ? (
+            <div className="empty-state">Chưa có đánh giá sản phẩm nào.</div>
+          ) : (
+            <div className="table-wrap">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>SP #</th>
+                    <th>Khách hàng</th>
+                    <th>Sao</th>
+                    <th>Nội dung đánh giá</th>
+                    <th>Phản hồi QTV</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {reviews.map((rev) => (
+                    <tr key={rev.id}>
+                      <td>#{rev.productId}</td>
+                      <td>
+                        <strong>{rev.reviewerName}</strong>
+                        <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                          {formatDateTime(rev.createdAt)}
+                        </div>
+                      </td>
+                      <td style={{ whiteSpace: 'nowrap', color: '#f59e0b', fontWeight: 800 }}>
+                        {rev.rating} ★
+                      </td>
+                      <td style={{ maxWidth: 280, fontSize: '0.86rem' }}>{rev.comment}</td>
+                      <td style={{ minWidth: 240 }}>
+                        <div style={{ display: 'flex', gap: 6 }}>
+                          <input
+                            type="text"
+                            className="input"
+                            style={{ padding: '6px 8px', fontSize: '0.84rem' }}
+                            placeholder="Nhập phản hồi của QTV..."
+                            value={replyInputs[rev.id] ?? ''}
+                            onChange={(e) =>
+                              setReplyInputs({ ...replyInputs, [rev.id]: e.target.value })
+                            }
+                          />
+                          <button
+                            type="button"
+                            className="btn btn-primary btn-sm"
+                            onClick={() => handleReplyReview(rev.id)}
+                          >
+                            Gửi
+                          </button>
+                        </div>
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          className="btn btn-outline-danger btn-sm"
+                          onClick={() => handleDeleteReview(rev.id)}
+                        >
+                          Xóa
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       )}
     </div>

@@ -5,10 +5,12 @@ import com.shopmini.catalog.dto.ProductSpecItem;
 import com.shopmini.catalog.entity.Brand;
 import com.shopmini.catalog.entity.Category;
 import com.shopmini.catalog.entity.Product;
+import com.shopmini.catalog.entity.ProductReview;
 import com.shopmini.catalog.entity.ProductVariant;
 import com.shopmini.catalog.repository.BrandRepository;
 import com.shopmini.catalog.repository.CategoryRepository;
 import com.shopmini.catalog.repository.ProductRepository;
+import com.shopmini.catalog.repository.ProductReviewRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
@@ -30,15 +32,18 @@ public class CatalogDataSeeder implements ApplicationRunner {
     private final CategoryRepository categoryRepository;
     private final BrandRepository brandRepository;
     private final ProductRepository productRepository;
+    private final ProductReviewRepository reviewRepository;
 
     public CatalogDataSeeder(
             CategoryRepository categoryRepository,
             BrandRepository brandRepository,
-            ProductRepository productRepository
+            ProductRepository productRepository,
+            ProductReviewRepository reviewRepository
     ) {
         this.categoryRepository = categoryRepository;
         this.brandRepository = brandRepository;
         this.productRepository = productRepository;
+        this.reviewRepository = reviewRepository;
     }
 
     @Override
@@ -310,7 +315,63 @@ public class CatalogDataSeeder implements ApplicationRunner {
                         variant("CM-POLO-NAVY-XL", "Xanh Navy - Size XL", "{\"color\":\"Xanh Navy\",\"size\":\"XL\"}", 329_000L, 40)
                 ));
 
+        seedInitialReviews();
         log.info("Catalog seed & product detail enrichment check completed.");
+    }
+
+    private void seedInitialReviews() {
+        if (reviewRepository.count() > 0) {
+            return;
+        }
+        List<Product> allProducts = productRepository.findAll();
+        for (Product p : allProducts) {
+            if ("iphone-16-pro-max".equals(p.getSlug())) {
+                saveReview(p.getId(), 2L, "Phạm Minh Tuấn", 5, 5, 5, 5,
+                        "Máy đẹp xuất sắc, khung Titan cầm nhẹ tay hơn hẳn đời cũ. Giao nhanh 2 giờ, đóng gói cẩn thận, nguyên seal chính hãng!",
+                        "Shop Mini cảm ơn anh Tuấn đã tin tưởng mua sắm! Chúc anh có trải nghiệm thật tuyệt vời cùng iPhone 16 Pro Max ạ.");
+                saveReview(p.getId(), 3L, "Nguyễn Thảo Vy", 5, 5, 5, 5,
+                        "Áp mã SHOPMINI10 giảm được 500k quá hời. Camera chụp thiếu sáng cực kỳ sắc nét, pin dùng cả ngày thoải mái.",
+                        null);
+                saveReview(p.getId(), 4L, "Lê Hoàng Nam", 4, 5, 4, 5,
+                        "Hiệu năng cực mạnh, màn hình 120Hz mượt mà. Giao hàng nhanh đúng hẹn, nhân viên tư vấn nhiệt tình.",
+                        "Cảm ơn anh Nam đã đánh giá! Shop Mini luôn sẵn sàng hỗ trợ anh trong suốt quá trình sử dụng ạ.");
+            } else {
+                saveReview(p.getId(), 2L, "Trần Quốc Bảo", 5, 5, 5, 5,
+                        "Sản phẩm đúng mô tả, chính hãng 100%, đóng gói chắc chắn và giao hàng rất nhanh.",
+                        "Shop Mini cảm ơn anh Bảo đã ủng hộ! Rất mong được phục vụ anh trong những đơn hàng tiếp theo.");
+                saveReview(p.getId(), 3L, "Vũ Lan Anh", 5, 5, 4, 5,
+                        "Chất lượng hoàn thiện tốt, giá hợp lý khi áp thêm mã giảm giá. Sẽ giới thiệu cho bạn bè.",
+                        null);
+            }
+        }
+    }
+
+    private void saveReview(
+            Long productId,
+            Long userId,
+            String reviewerName,
+            int rating,
+            int perf,
+            int bat,
+            int qual,
+            String comment,
+            String adminReply
+    ) {
+        ProductReview r = new ProductReview();
+        r.setProductId(productId);
+        r.setUserId(userId);
+        r.setReviewerName(reviewerName);
+        r.setRating(rating);
+        r.setPerformanceRating(perf);
+        r.setBatteryRating(bat);
+        r.setQualityRating(qual);
+        r.setComment(comment);
+        r.setVerifiedPurchase(true);
+        if (adminReply != null) {
+            r.setAdminReply(adminReply);
+            r.setRepliedAt(java.time.Instant.now());
+        }
+        reviewRepository.save(r);
     }
 
     private Category ensureCategory(String name, String slug, String description, String imageUrl) {

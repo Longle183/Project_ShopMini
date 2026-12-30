@@ -4,6 +4,7 @@ import { api, FALLBACK_IMAGE, formatVnd } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { getDisplayDiscount, resolveProductImage } from '../components/ProductCard';
+import ProductReviews from '../components/ProductReviews';
 
 const COMMITMENT_ICONS = ['✓', '🛡', '📦', '🧾'];
 
@@ -18,6 +19,7 @@ export default function ProductDetailPage() {
   const [quantity, setQuantity] = useState(1);
   const [stageMode, setStageMode] = useState('photo'); // 'photo' | 'highlights'
   const [specsModalOpen, setSpecsModalOpen] = useState(false);
+  const [reviewStats, setReviewStats] = useState({ averageRating: 0, totalReviews: 0 });
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState('');
@@ -132,9 +134,16 @@ export default function ProductDetailPage() {
         <div>
           <h1 className="pdp-title">{product.name}</h1>
           <div className="pdp-quick-links" style={{ marginTop: 6 }}>
-            <span className="rating-pill">
-              <span className="rating-star">★</span> 4.9 (48 đánh giá)
-            </span>
+            <button
+              type="button"
+              className="pdp-quick-link"
+              onClick={() => scrollToSection('pdp-reviews')}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--text-secondary)' }}
+            >
+              <span className="rating-star">★</span>{' '}
+              <strong>{reviewStats.totalReviews > 0 ? reviewStats.averageRating.toFixed(1) : '5.0'}</strong>{' '}
+              ({reviewStats.totalReviews} đánh giá)
+            </button>
             <span>|</span>
             <button
               type="button"
@@ -163,6 +172,14 @@ export default function ProductDetailPage() {
                 </button>
               </>
             )}
+            <span>|</span>
+            <button
+              type="button"
+              className="pdp-quick-link"
+              onClick={() => scrollToSection('pdp-reviews')}
+            >
+              Đánh giá
+            </button>
           </div>
         </div>
         <div className="product-meta">
@@ -437,6 +454,9 @@ export default function ProductDetailPage() {
           </div>
         </div>
       </div>
+
+      {/* Đánh giá & nhận xét sản phẩm */}
+      <ProductReviews product={product} onSummaryLoaded={setReviewStats} />
 
       {/* Modal Xem tất cả Thông số kỹ thuật */}
       {specsModalOpen && (
