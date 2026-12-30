@@ -38,6 +38,18 @@ export default function OrdersPage() {
     loadOrders();
   }, [loadOrders]);
 
+  useEffect(() => {
+    const hasPending = orders.some((o) => o.status === 'PENDING_PAYMENT');
+    if (!hasPending || !flash) return;
+    const timer = setTimeout(() => {
+      api
+        .get('/api/v1/orders?page=0&size=20')
+        .then(({ data }) => setOrders(data?.content || []))
+        .catch(() => {});
+    }, 2000);
+    return () => clearTimeout(timer);
+  }, [orders, flash]);
+
   const handleCancel = async (orderId) => {
     setBusyId(orderId);
     setError('');

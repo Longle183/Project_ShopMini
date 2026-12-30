@@ -3,6 +3,7 @@ import { api, formatVnd } from '../api/client';
 
 export default function MockPaymentModal({ order, onClose, onCompleted }) {
   const [submitting, setSubmitting] = useState(false);
+  const [statusNote, setStatusNote] = useState('');
   const [error, setError] = useState('');
 
   if (!order) return null;
@@ -13,35 +14,57 @@ export default function MockPaymentModal({ order, onClose, onCompleted }) {
     return data?.id;
   };
 
+  const waitForOrderSync = async (orderId, targetStatus) => {
+    setStatusNote('Đang đồng bộ trạng thái đơn hàng...');
+    for (let i = 0; i < 12; i += 1) {
+      await new Promise((r) => setTimeout(r, 400));
+      try {
+        const { data } = await api.get(`/api/v1/orders/${orderId}`);
+        if (data?.status === targetStatus || (data?.status && data.status !== 'PENDING_PAYMENT')) {
+          return true;
+        }
+      } catch {
+        // retry silently
+      }
+    }
+    return false;
+  };
+
   const handleConfirm = async () => {
     setSubmitting(true);
+    setStatusNote('Đang xác nhận thanh toán...');
     setError('');
     try {
       const paymentId = await resolvePaymentId();
       await api.post(`/api/v1/payments/${paymentId}/mock-confirm`);
+      await waitForOrderSync(order.id, 'CONFIRMED');
       window.dispatchEvent(new CustomEvent('shopmini:notifications-updated'));
       onCompleted('success', 'Thanh toán thành công! Đơn hàng đã được xác nhận.');
     } catch (err) {
       setError(err.message || 'Không thể xác nhận thanh toán');
     } finally {
       setSubmitting(false);
+      setStatusNote('');
     }
   };
 
   const handleFail = async () => {
     setSubmitting(true);
+    setStatusNote('Đang xử lý hủy thanh toán...');
     setError('');
     try {
       const paymentId = await resolvePaymentId();
       await api.post(`/api/v1/payments/${paymentId}/mock-fail`, {
         reason: 'Người dùng giả lập thanh toán thất bại',
       });
+      await waitForOrderSync(order.id, 'CANCELLED');
       window.dispatchEvent(new CustomEvent('shopmini:notifications-updated'));
       onCompleted('failed', 'Thanh toán thất bại. Đơn hàng đã được hủy và hoàn lại tồn kho.');
     } catch (err) {
       setError(err.message || 'Không thể xử lý thanh toán thất bại');
     } finally {
       setSubmitting(false);
+      setStatusNote('');
     }
   };
 
@@ -86,7 +109,7 @@ export default function MockPaymentModal({ order, onClose, onCompleted }) {
             disabled={submitting}
             onClick={handleConfirm}
           >
-            {submitting ? 'Đang xử lý...' : 'Giả lập thanh toán thành công'}
+            {submitting ? (statusNote || 'Đang xử lý...') : 'Giả lập thanh toán thành công'}
           </button>
           <button
             type="button"
