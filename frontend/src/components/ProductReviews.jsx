@@ -451,7 +451,7 @@ export default function ProductReviews({ product, onSummaryLoaded }) {
               <img
                 src={resolveProductImage(product.thumbnailUrl)}
                 alt={product.name}
-                style={{ width: 52, height: 52, objectFit: 'cover', borderRadius: 8 }}
+                style={{ width: 52, height: 52, objectFit: 'contain', background: '#fff', padding: 4, borderRadius: 8 }}
                 onError={(e) => {
                   e.currentTarget.onerror = null;
                   e.currentTarget.src = FALLBACK_IMAGE;
