@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
+import ChatWidget from './components/ChatWidget';
 import { useAuth } from './context/AuthContext';
 import HomePage from './pages/HomePage';
 import ProductDetailPage from './pages/ProductDetailPage';
@@ -105,6 +106,7 @@ export default function App() {
         </div>
       </main>
       <Footer />
+      <ChatWidget />
     </>
   );
 }

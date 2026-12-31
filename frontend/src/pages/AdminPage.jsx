@@ -36,6 +36,12 @@ export default function AdminPage() {
   const [reviews, setReviews] = useState([]);
   const [replyInputs, setReplyInputs] = useState({});
 
+  // Customer chat state
+  const [chatConvs, setChatConvs] = useState([]);
+  const [selectedChatCustomer, setSelectedChatCustomer] = useState(null);
+  const [chatMessages, setChatMessages] = useState([]);
+  const [chatReplyText, setChatReplyText] = useState('');
+
   // Forms
   const [catForm, setCatForm] = useState({ name: '', description: '' });
   const [brandForm, setBrandForm] = useState({ name: '', description: '' });
@@ -109,12 +115,35 @@ export default function AdminPage() {
     }
   }, []);
 
+  const loadChatConvs = useCallback(async () => {
+    try {
+      const { data } = await api.get('/api/v1/notifications/chat/admin/conversations');
+      setChatConvs(data || []);
+    } catch (err) {
+      fail(err, 'Không thể tải danh sách hội thoại');
+    }
+  }, []);
+
+  const loadChatThread = useCallback(async (customerId) => {
+    if (!customerId) return;
+    try {
+      const { data } = await api.get(
+        `/api/v1/notifications/chat/admin/conversations/${customerId}`
+      );
+      setChatMessages(data || []);
+      await loadChatConvs();
+    } catch (err) {
+      fail(err, 'Không thể tải tin nhắn khách hàng');
+    }
+  }, [loadChatConvs]);
+
   useEffect(() => {
     if (activeTab === 'orders') loadOrders();
     if (activeTab === 'products' || activeTab === 'taxonomy') loadCatalog();
     if (activeTab === 'coupons') loadCoupons();
     if (activeTab === 'reviews') loadReviews();
-  }, [activeTab, loadOrders, loadCatalog, loadCoupons, loadReviews]);
+    if (activeTab === 'chat') loadChatConvs();
+  }, [activeTab, loadOrders, loadCatalog, loadCoupons, loadReviews, loadChatConvs]);
 
   const handleUpdateOrderStatus = async (orderId, nextStatus) => {
     try {
@@ -247,6 +276,21 @@ export default function AdminPage() {
     }
   };
 
+  const handleSendAdminChat = async (e) => {
+    e.preventDefault();
+    if (!selectedChatCustomer || !chatReplyText.trim()) return;
+    try {
+      await api.post(
+        `/api/v1/notifications/chat/admin/conversations/${selectedChatCustomer.customerId}/reply`,
+        { content: chatReplyText.trim(), senderName: 'Quản trị viên Shop Mini' }
+      );
+      setChatReplyText('');
+      await loadChatThread(selectedChatCustomer.customerId);
+    } catch (err) {
+      fail(err, 'Không thể gửi tin nhắn phản hồi');
+    }
+  };
+
   return (
     <div>
       <div className="section-header">
@@ -289,6 +333,13 @@ export default function AdminPage() {
           onClick={() => setActiveTab('reviews')}
         >
           Đánh giá
+        </button>
+        <button
+          type="button"
+          className={`tab-btn${activeTab === 'chat' ? ' active' : ''}`}
+          onClick={() => setActiveTab('chat')}
+        >
+          Tin nhắn KH
         </button>
       </div>
 
@@ -355,6 +406,21 @@ export default function AdminPage() {
       await loadReviews();
     } catch (err) {
       fail(err, 'Không thể xóa đánh giá');
+    }
+  };
+
+  const handleSendAdminChat = async (e) => {
+    e.preventDefault();
+    if (!selectedChatCustomer || !chatReplyText.trim()) return;
+    try {
+      await api.post(
+        `/api/v1/notifications/chat/admin/conversations/${selectedChatCustomer.customerId}/reply`,
+        { content: chatReplyText.trim(), senderName: 'Quản trị viên Shop Mini' }
+      );
+      setChatReplyText('');
+      await loadChatThread(selectedChatCustomer.customerId);
+    } catch (err) {
+      fail(err, 'Không thể gửi tin nhắn phản hồi');
     }
   };
 
@@ -814,6 +880,128 @@ export default function AdminPage() {
                   ))}
                 </tbody>
               </table>
+            </div>
+          )}
+        </div>
+      )}
+      {activeTab === 'chat' && (
+        <div className="card">
+          <div className="section-header" style={{ marginBottom: 14 }}>
+            <h2 className="card-title" style={{ marginBottom: 0 }}>
+              Hộp thư hỗ trợ khách hàng ({chatConvs.length})
+            </h2>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={loadChatConvs}>
+              Làm mới
+            </button>
+          </div>
+
+          {chatConvs.length === 0 ? (
+            <div className="empty-state">Chưa có tin nhắn nào từ khách hàng.</div>
+          ) : (
+            <div className="admin-chat-grid">
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {chatConvs.map((conv) => (
+                  <button
+                    key={conv.customerId}
+                    type="button"
+                    className={`chat-conv-item${
+                      selectedChatCustomer?.customerId === conv.customerId ? ' active' : ''
+                    }`}
+                    onClick={() => {
+                      setSelectedChatCustomer(conv);
+                      loadChatThread(conv.customerId);
+                    }}
+                  >
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>{conv.customerName}</div>
+                      <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                        {conv.customerEmail || `KH #${conv.customerId}`}
+                      </div>
+                      <div
+                        style={{
+                          fontSize: '0.78rem',
+                          color: 'var(--text-secondary)',
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          maxWidth: 200,
+                          marginTop: 2,
+                        }}
+                      >
+                        {conv.lastMessage}
+                      </div>
+                    </div>
+                    {conv.unreadCount > 0 && (
+                      <span className="nav-pill" style={{ background: '#ef4444', color: '#fff' }}>
+                        {conv.unreadCount}
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+
+              <div
+                style={{
+                  border: '1px solid var(--border)',
+                  borderRadius: 12,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  overflow: 'hidden',
+                  minHeight: 420,
+                }}
+              >
+                {!selectedChatCustomer ? (
+                  <div className="empty-state" style={{ margin: 'auto' }}>
+                    Chọn một khách hàng bên trái để xem và trả lời tin nhắn.
+                  </div>
+                ) : (
+                  <>
+                    <div
+                      style={{
+                        padding: '12px 14px',
+                        background: 'var(--surface-alt)',
+                        borderBottom: '1px solid var(--border)',
+                        fontWeight: 700,
+                      }}
+                    >
+                      {selectedChatCustomer.customerName}{' '}
+                      <span style={{ fontWeight: 500, fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                        ({selectedChatCustomer.customerEmail || `KH #${selectedChatCustomer.customerId}`})
+                      </span>
+                    </div>
+                    <div className="chat-body" style={{ maxHeight: 340 }}>
+                      {chatMessages.map((m) => {
+                        const isMine = m.senderRole === 'ADMIN';
+                        return (
+                          <div key={m.id} className={`chat-msg ${isMine ? 'mine' : 'other'}`}>
+                            <div className="chat-bubble">{m.content}</div>
+                            <div className="chat-msg-meta">
+                              <span>{isMine ? 'QTV Shop Mini' : m.senderName}</span>
+                              <span>· {formatDateTime(m.createdAt)}</span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <form className="chat-input-bar" onSubmit={handleSendAdminChat}>
+                      <input
+                        type="text"
+                        placeholder="Nhập câu trả lời cho khách hàng..."
+                        value={chatReplyText}
+                        onChange={(e) => setChatReplyText(e.target.value)}
+                      />
+                      <button
+                        type="submit"
+                        className="btn btn-primary btn-sm"
+                        style={{ borderRadius: 999, padding: '8px 16px' }}
+                        disabled={!chatReplyText.trim()}
+                      >
+                        Gửi
+                      </button>
+                    </form>
+                  </>
+                )}
+              </div>
             </div>
           )}
         </div>
