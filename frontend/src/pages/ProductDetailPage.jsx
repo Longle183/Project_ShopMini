@@ -18,6 +18,7 @@ export default function ProductDetailPage() {
   const [selectedVariant, setSelectedVariant] = useState(null);
   const [quantity, setQuantity] = useState(1);
   const [stageMode, setStageMode] = useState('photo'); // 'photo' | 'highlights'
+  const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [specsModalOpen, setSpecsModalOpen] = useState(false);
   const [reviewStats, setReviewStats] = useState({ averageRating: 0, totalReviews: 0 });
   const [loading, setLoading] = useState(true);
@@ -29,6 +30,7 @@ export default function ProductDetailPage() {
     setLoading(true);
     setError('');
     setStageMode('photo');
+    setActiveImageIdx(0);
     api
       .get(`/api/v1/products/${id}`, { skipAuth: true })
       .then(({ data }) => {
@@ -84,7 +86,22 @@ export default function ProductDetailPage() {
   }
 
   const activeVariants = (product?.variants || []).filter((v) => v.active !== false);
-  const displayImage = resolveProductImage(selectedVariant?.imageUrl || product?.thumbnailUrl);
+  const galleryImages = (() => {
+    const urls = [];
+    const pushUnique = (raw) => {
+      if (!raw || !raw.trim()) return;
+      const resolved = resolveProductImage(raw.trim());
+      if (!urls.includes(resolved)) urls.push(resolved);
+    };
+    pushUnique(product?.thumbnailUrl);
+    (product?.imageUrls || []).forEach(pushUnique);
+    activeVariants.forEach((v) => pushUnique(v.imageUrl));
+    if (urls.length === 0) urls.push(FALLBACK_IMAGE);
+    return urls;
+  })();
+
+  const safeImageIdx = Math.min(activeImageIdx, galleryImages.length - 1);
+  const displayImage = galleryImages[safeImageIdx] || FALLBACK_IMAGE;
   const availableStock = selectedVariant?.availableStock ?? 0;
   const activePrice = selectedVariant?.price ?? product.basePrice;
   const { percent, originalPrice } = getDisplayDiscount({ id: product.id, basePrice: activePrice });
@@ -217,25 +234,49 @@ export default function ProductDetailPage() {
                   </div>
                 </div>
               ) : (
-                <img
-                  src={displayImage}
-                  alt={product.name}
-                  onError={(e) => {
-                    e.currentTarget.onerror = null;
-                    e.currentTarget.src = FALLBACK_IMAGE;
-                  }}
-                />
+                <>
+                  <img
+                    src={displayImage}
+                    alt={`${product.name} - ảnh ${safeImageIdx + 1}`}
+                    onError={(e) => {
+                      e.currentTarget.onerror = null;
+                      e.currentTarget.src = FALLBACK_IMAGE;
+                    }}
+                  />
+                  {galleryImages.length > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        className="pdp-nav-btn pdp-nav-prev"
+                        aria-label="Ảnh trước"
+                        onClick={() =>
+                          setActiveImageIdx((prev) =>
+                            prev === 0 ? galleryImages.length - 1 : prev - 1
+                          )
+                        }
+                      >
+                        ‹
+                      </button>
+                      <button
+                        type="button"
+                        className="pdp-nav-btn pdp-nav-next"
+                        aria-label="Ảnh tiếp theo"
+                        onClick={() =>
+                          setActiveImageIdx((prev) => (prev + 1) % galleryImages.length)
+                        }
+                      >
+                        ›
+                      </button>
+                      <span className="pdp-img-counter">
+                        {safeImageIdx + 1} / {galleryImages.length}
+                      </span>
+                    </>
+                  )}
+                </>
               )}
             </div>
 
             <div className="pdp-thumb-strip">
-              <button
-                type="button"
-                className={`pdp-thumb-btn${stageMode === 'photo' ? ' active' : ''}`}
-                onClick={() => setStageMode('photo')}
-              >
-                🖼 Ảnh sản phẩm
-              </button>
               <button
                 type="button"
                 className={`pdp-thumb-btn${stageMode === 'highlights' ? ' active' : ''}`}
@@ -243,6 +284,27 @@ export default function ProductDetailPage() {
               >
                 ★ Tính năng nổi bật
               </button>
+              {galleryImages.map((imgUrl, idx) => (
+                <button
+                  key={`${imgUrl}-${idx}`}
+                  type="button"
+                  className={`pdp-thumb-img-btn${stageMode === 'photo' && safeImageIdx === idx ? ' active' : ''}`}
+                  onClick={() => {
+                    setStageMode('photo');
+                    setActiveImageIdx(idx);
+                  }}
+                  title={`Xem ảnh ${idx + 1}`}
+                >
+                  <img
+                    src={imgUrl}
+                    alt={`Thumbnail ${idx + 1}`}
+                    onError={(e) => {
+                      e.currentTarget.onerror = null;
+                      e.currentTarget.src = FALLBACK_IMAGE;
+                    }}
+                  />
+                </button>
+              ))}
             </div>
           </div>
 
@@ -354,6 +416,15 @@ export default function ProductDetailPage() {
                         setQuantity(1);
                         setMessage('');
                         setError('');
+                        if (variant.imageUrl) {
+                          const targetIdx = galleryImages.indexOf(
+                            resolveProductImage(variant.imageUrl)
+                          );
+                          if (targetIdx >= 0) {
+                            setStageMode('photo');
+                            setActiveImageIdx(targetIdx);
+                          }
+                        }
                       }}
                     >
                       {isSelected && <span className="variant-check-badge">✓</span>}

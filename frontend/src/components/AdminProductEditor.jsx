@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { api } from '../api/client';
+import { api, FALLBACK_IMAGE } from '../api/client';
 
 const DEFAULT_COMMITMENTS = [
   'Máy mới 100%, nguyên hộp chính hãng đầy đủ phụ kiện từ nhà sản xuất.',
@@ -21,6 +21,7 @@ function emptyForm() {
     brandId: '',
     basePrice: '',
     thumbnailUrl: '',
+    imageUrls: [''],
     specifications: [{ label: '', value: '' }],
     commitments: [...DEFAULT_COMMITMENTS],
     highlights: [''],
@@ -61,6 +62,10 @@ export default function AdminProductEditor({
       brandId: String(editingProduct.brandId || ''),
       basePrice: String(editingProduct.basePrice ?? ''),
       thumbnailUrl: editingProduct.thumbnailUrl || '',
+      imageUrls:
+        editingProduct.imageUrls && editingProduct.imageUrls.length > 0
+          ? [...editingProduct.imageUrls]
+          : [''],
       specifications:
         editingProduct.specifications && editingProduct.specifications.length > 0
           ? editingProduct.specifications.map((s) => ({ label: s.label || '', value: s.value || '' }))
@@ -136,6 +141,7 @@ export default function AdminProductEditor({
         description: form.description.trim(),
         basePrice,
         thumbnailUrl: form.thumbnailUrl.trim() || null,
+        imageUrls: form.imageUrls.map((s) => s.trim()).filter(Boolean),
         active: true,
         specifications: form.specifications
           .filter((s) => s.label.trim() && s.value.trim())
@@ -264,6 +270,50 @@ export default function AdminProductEditor({
             value={form.description}
             onChange={(e) => setForm({ ...form, description: e.target.value })}
           />
+        </div>
+
+        {/* Thư viện nhiều ảnh sản phẩm */}
+        <div className="admin-subbox">
+          <div className="admin-subbox-head">
+            <strong style={{ fontSize: '0.9rem' }}>
+              🖼 Thư viện ảnh sản phẩm ({form.imageUrls.filter((u) => u.trim()).length} ảnh phụ)
+            </strong>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => addListItem('imageUrls')}
+            >
+              + Thêm ảnh
+            </button>
+          </div>
+          {form.imageUrls.map((url, idx) => (
+            <div key={idx} className="admin-img-row">
+              <div className="admin-img-preview">
+                <img
+                  src={url.trim() || FALLBACK_IMAGE}
+                  alt={`Preview ${idx + 1}`}
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = FALLBACK_IMAGE;
+                  }}
+                />
+              </div>
+              <input
+                type="url"
+                className="input"
+                placeholder={`Link ảnh sản phẩm #${idx + 1} (https://...)`}
+                value={url}
+                onChange={(e) => updateListField('imageUrls', idx, e.target.value)}
+              />
+              <button
+                type="button"
+                className="btn btn-outline-danger btn-sm"
+                onClick={() => removeListItem('imageUrls', idx)}
+              >
+                ✕
+              </button>
+            </div>
+          ))}
         </div>
 
         {/* Biến thể */}

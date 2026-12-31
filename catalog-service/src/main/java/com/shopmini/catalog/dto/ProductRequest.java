@@ -34,6 +34,8 @@ public record ProductRequest(
         @Size(max = 500)
         String thumbnailUrl,
 
+        List<String> imageUrls,
+
         Boolean active,
 
         List<ProductSpecItem> specifications,

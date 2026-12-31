@@ -234,7 +234,18 @@ public class CatalogService {
         product.setSlug(slug);
         product.setDescription(request.description());
         product.setBasePrice(request.basePrice());
-        product.setThumbnailUrl(request.thumbnailUrl());
+        String resolvedThumb = request.thumbnailUrl();
+        if ((resolvedThumb == null || resolvedThumb.isBlank())
+                && request.imageUrls() != null
+                && !request.imageUrls().isEmpty()) {
+            resolvedThumb = request.imageUrls().stream()
+                    .filter(s -> s != null && !s.isBlank())
+                    .map(String::trim)
+                    .findFirst()
+                    .orElse(null);
+        }
+        product.setThumbnailUrl(resolvedThumb);
+        product.setImageUrlsJson(ProductDetailsJson.writeStrings(request.imageUrls()));
         product.setSpecificationsJson(ProductDetailsJson.writeSpecs(request.specifications()));
         product.setCommitmentsJson(ProductDetailsJson.writeStrings(request.commitments()));
         product.setHighlightsJson(ProductDetailsJson.writeStrings(request.highlights()));
@@ -277,7 +288,20 @@ public class CatalogService {
         product.setSlug(slug);
         product.setDescription(request.description());
         product.setBasePrice(request.basePrice());
-        product.setThumbnailUrl(request.thumbnailUrl());
+        String resolvedThumb = request.thumbnailUrl();
+        if ((resolvedThumb == null || resolvedThumb.isBlank())
+                && request.imageUrls() != null
+                && !request.imageUrls().isEmpty()) {
+            resolvedThumb = request.imageUrls().stream()
+                    .filter(s -> s != null && !s.isBlank())
+                    .map(String::trim)
+                    .findFirst()
+                    .orElse(null);
+        }
+        product.setThumbnailUrl(resolvedThumb);
+        if (request.imageUrls() != null) {
+            product.setImageUrlsJson(ProductDetailsJson.writeStrings(request.imageUrls()));
+        }
         if (request.specifications() != null) {
             product.setSpecificationsJson(ProductDetailsJson.writeSpecs(request.specifications()));
         }
