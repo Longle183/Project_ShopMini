@@ -51,17 +51,26 @@ export function getSuggestedCouponPrice(rawPrice, availableCoupons = []) {
   return best;
 }
 
-export default function ProductCard({ product }) {
+export default function ProductCard({ product, hotSale = null }) {
   const { availableCoupons } = useAuth();
   const basePrice = Number(product?.basePrice || 0);
   const suggestion = getSuggestedCouponPrice(basePrice, availableCoupons);
   const reviewCount = Number(product?.reviewCount || 0);
   const avgRating = Number(product?.averageRating || 0);
 
+  const isHotSaleActive = Boolean(hotSale?.isActive && hotSale?.discountPercent > 0);
+  const isHotSaleUpcoming = Boolean(hotSale && !hotSale.isActive && hotSale.discountPercent > 0);
+
   return (
     <Link to={`/products/${product.id}`} className="product-card">
       <div className="product-badges-top">
-        {suggestion ? (
+        {isHotSaleActive ? (
+          <span className="discount-ribbon">🔥 Hot Sale -{hotSale.discountPercent}%</span>
+        ) : isHotSaleUpcoming ? (
+          <span className="discount-ribbon" style={{ background: '#0f172a' }}>
+            ⏰ Sắp giảm -{hotSale.discountPercent}%
+          </span>
+        ) : suggestion ? (
           <span className="discount-ribbon">
             {suggestion.percentSaved >= 1 ? `Giảm ${suggestion.percentSaved}%` : `Mã ${suggestion.code}`}
           </span>
@@ -92,7 +101,17 @@ export default function ProductCard({ product }) {
 
         <h3 className="product-name">{product.name}</h3>
 
-        {suggestion ? (
+        {isHotSaleActive ? (
+          <>
+            <div className="product-price-row">
+              <span className="product-price">{formatVnd(hotSale.hotSalePrice)}</span>
+              <span className="product-price-old">{formatVnd(basePrice)}</span>
+            </div>
+            <span className="member-price-pill">
+              Giá Hot Sale cuối tuần (đến 23:59 CN)
+            </span>
+          </>
+        ) : suggestion ? (
           <>
             <div className="product-price-row">
               <span className="product-price">{formatVnd(suggestion.suggestedPrice)}</span>
@@ -103,9 +122,16 @@ export default function ProductCard({ product }) {
             </span>
           </>
         ) : (
-          <div className="product-price-row">
-            <span className="product-price">{formatVnd(basePrice)}</span>
-          </div>
+          <>
+            <div className="product-price-row">
+              <span className="product-price">{formatVnd(basePrice)}</span>
+            </div>
+            {isHotSaleUpcoming && (
+              <span className="member-price-pill">
+                Mở sale 23:59 T6: còn {formatVnd(hotSale.hotSalePrice)}
+              </span>
+            )}
+          </>
         )}
 
         <div className="product-card-footer">

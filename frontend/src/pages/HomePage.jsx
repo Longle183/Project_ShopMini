@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import ProductCard from '../components/ProductCard';
+import { getHotSaleState, pickWeeklyHotSaleProducts } from '../utils/hotSale';
 
 const HERO_SLIDES = [
   {
@@ -55,20 +56,17 @@ const HERO_SLIDES = [
   },
 ];
 
-function useCountdown(initialSeconds = 5 * 3600 + 42 * 60 + 18) {
-  const [secondsLeft, setSecondsLeft] = useState(initialSeconds);
+function useWeeklyHotSale() {
+  const [saleState, setSaleState] = useState(() => getHotSaleState());
 
   useEffect(() => {
     const timer = setInterval(() => {
-      setSecondsLeft((prev) => (prev > 0 ? prev - 1 : initialSeconds));
+      setSaleState(getHotSaleState());
     }, 1000);
     return () => clearInterval(timer);
-  }, [initialSeconds]);
+  }, []);
 
-  const hours = String(Math.floor(secondsLeft / 3600)).padStart(2, '0');
-  const minutes = String(Math.floor((secondsLeft % 3600) / 60)).padStart(2, '0');
-  const seconds = String(secondsLeft % 60).padStart(2, '0');
-  return { hours, minutes, seconds };
+  return saleState;
 }
 
 export default function HomePage() {
@@ -89,7 +87,7 @@ export default function HomePage() {
 
   const keyword = searchParams.get('keyword') || '';
   const categoryId = searchParams.get('categoryId') || '';
-  const countdown = useCountdown();
+  const hotSale = useWeeklyHotSale();
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -146,7 +144,10 @@ export default function HomePage() {
     return list;
   }, [products, sortBy]);
 
-  const flashSaleProducts = useMemo(() => products.slice(0, 4), [products]);
+  const flashSaleItems = useMemo(
+    () => pickWeeklyHotSaleProducts(products, hotSale.rotationSeed, 4),
+    [products, hotSale.rotationSeed]
+  );
 
   const selectCategory = (id) => {
     const next = new URLSearchParams(searchParams);
@@ -383,25 +384,55 @@ export default function HomePage() {
         </section>
       )}
 
-      {/* HOT SALE CUỐI TUẦN */}
-      {!isFiltering && !loading && flashSaleProducts.length > 0 && (
+      {/* HOT SALE CUỐI TUẦN (Theo thời gian thực: 23:59 Thứ 6 -> 23:59 Chủ Nhật) */}
+      {!isFiltering && !loading && flashSaleItems.length > 0 && (
         <section className="flash-sale-box">
           <div className="flash-sale-header">
-            <div className="flash-sale-title">
-              <span>🔥 HOT SALE CUỐI TUẦN</span>
+            <div>
+              <div className="flash-sale-title">
+                <span>🔥 HOT SALE CUỐI TUẦN</span>
+                <span
+                  style={{
+                    fontSize: '0.72rem',
+                    fontWeight: 800,
+                    padding: '3px 9px',
+                    borderRadius: 999,
+                    background: hotSale.isActive ? '#22c55e' : 'rgba(255,255,255,0.18)',
+                    color: '#fff',
+                    textTransform: 'none',
+                  }}
+                >
+                  {hotSale.isActive ? 'Đang diễn ra' : 'Sắp mở bán (23:59 T6 – 23:59 CN)'}
+                </span>
+              </div>
+              <div style={{ fontSize: '0.78rem', color: 'rgba(255,255,255,0.86)', marginTop: 4 }}>
+                {hotSale.isActive
+                  ? 'Giảm giá trực tiếp từ 23:59 Thứ 6 đến 23:59 Chủ Nhật · Hết giờ tự đổi sản phẩm tuần mới!'
+                  : 'Sản phẩm Hot Sale tuần tới đã sẵn sàng — tự động mở giảm giá lúc 23:59 Thứ 6!'}
+              </div>
             </div>
             <div className="flash-countdown">
-              <span>KẾT THÚC SAU:</span>
-              <span className="countdown-box">{countdown.hours}</span>
+              <span>{hotSale.isActive ? 'KẾT THÚC SAU:' : 'BẮT ĐẦU SAU:'}</span>
+              <span className="countdown-box" title="Ngày">{hotSale.days}d</span>
               <span>:</span>
-              <span className="countdown-box">{countdown.minutes}</span>
+              <span className="countdown-box" title="Giờ">{hotSale.hours}</span>
               <span>:</span>
-              <span className="countdown-box">{countdown.seconds}</span>
+              <span className="countdown-box" title="Phút">{hotSale.minutes}</span>
+              <span>:</span>
+              <span className="countdown-box" title="Giây">{hotSale.seconds}</span>
             </div>
           </div>
           <div className="flash-sale-grid">
-            {flashSaleProducts.map((product) => (
-              <ProductCard key={`hot-${product.id}`} product={product} />
+            {flashSaleItems.map(({ product, hotSaleMeta }) => (
+              <ProductCard
+                key={`hot-${hotSale.rotationSeed}-${product.id}`}
+                product={product}
+                hotSale={{
+                  isActive: hotSale.isActive,
+                  discountPercent: hotSaleMeta.discountPercent,
+                  hotSalePrice: hotSaleMeta.hotSalePrice,
+                }}
+              />
             ))}
           </div>
         </section>
