@@ -15,9 +15,15 @@ public record ProductSummaryResponse(
         String slug,
         BigDecimal basePrice,
         String thumbnailUrl,
-        boolean active
+        boolean active,
+        double averageRating,
+        long reviewCount
 ) {
     public static ProductSummaryResponse from(Product product) {
+        return from(product, 0.0, 0L);
+    }
+
+    public static ProductSummaryResponse from(Product product, double averageRating, long reviewCount) {
         return new ProductSummaryResponse(
                 product.getId(),
                 product.getShopId(),
@@ -29,7 +35,9 @@ public record ProductSummaryResponse(
                 product.getSlug(),
                 product.getBasePrice(),
                 product.getThumbnailUrl(),
-                product.isActive()
+                product.isActive(),
+                averageRating,
+                reviewCount
         );
     }
 }

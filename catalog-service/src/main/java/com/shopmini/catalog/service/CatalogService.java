@@ -18,6 +18,7 @@ import com.shopmini.catalog.entity.ProductVariant;
 import com.shopmini.catalog.repository.BrandRepository;
 import com.shopmini.catalog.repository.CategoryRepository;
 import com.shopmini.catalog.repository.ProductRepository;
+import com.shopmini.catalog.repository.ProductReviewRepository;
 import com.shopmini.catalog.repository.ProductVariantRepository;
 import com.shopmini.common.exception.AppException;
 import jakarta.persistence.criteria.Predicate;
@@ -45,17 +46,20 @@ public class CatalogService {
     private final BrandRepository brandRepository;
     private final ProductRepository productRepository;
     private final ProductVariantRepository variantRepository;
+    private final ProductReviewRepository reviewRepository;
 
     public CatalogService(
             CategoryRepository categoryRepository,
             BrandRepository brandRepository,
             ProductRepository productRepository,
-            ProductVariantRepository variantRepository
+            ProductVariantRepository variantRepository,
+            ProductReviewRepository reviewRepository
     ) {
         this.categoryRepository = categoryRepository;
         this.brandRepository = brandRepository;
         this.productRepository = productRepository;
         this.variantRepository = variantRepository;
+        this.reviewRepository = reviewRepository;
     }
 
     // --- Public queries ---
@@ -116,7 +120,24 @@ public class CatalogService {
         };
 
         Page<Product> result = productRepository.findAll(spec, pageable);
-        return PagedResponse.from(result, ProductSummaryResponse::from);
+        List<Long> productIds = result.getContent().stream().map(Product::getId).toList();
+        Map<Long, double[]> ratingMap = productIds.isEmpty()
+                ? Map.of()
+                : reviewRepository.aggregateRatingsByProductIds(productIds).stream()
+                        .collect(Collectors.toMap(
+                                row -> ((Number) row[0]).longValue(),
+                                row -> new double[]{
+                                        row[1] == null ? 0.0 : Math.round(((Number) row[1]).doubleValue() * 10.0) / 10.0,
+                                        row[2] == null ? 0.0 : ((Number) row[2]).doubleValue()
+                                }
+                        ));
+        return PagedResponse.from(result, p -> {
+            double[] stats = ratingMap.get(p.getId());
+            if (stats == null) {
+                return ProductSummaryResponse.from(p, 0.0, 0L);
+            }
+            return ProductSummaryResponse.from(p, stats[0], (long) stats[1]);
+        });
     }
 
     @Transactional(readOnly = true)

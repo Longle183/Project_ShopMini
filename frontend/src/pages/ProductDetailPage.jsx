@@ -157,9 +157,15 @@ export default function ProductDetailPage() {
               onClick={() => scrollToSection('pdp-reviews')}
               style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--text-secondary)' }}
             >
-              <span className="rating-star">★</span>{' '}
-              <strong>{reviewStats.totalReviews > 0 ? reviewStats.averageRating.toFixed(1) : '5.0'}</strong>{' '}
-              ({reviewStats.totalReviews} đánh giá)
+              {reviewStats.totalReviews > 0 ? (
+                <>
+                  <span className="rating-star">★</span>{' '}
+                  <strong>{reviewStats.averageRating.toFixed(1)}</strong>{' '}
+                  ({reviewStats.totalReviews} đánh giá)
+                </>
+              ) : (
+                <span style={{ color: 'var(--text-muted)' }}>Chưa có đánh giá</span>
+              )}
             </button>
             <span>|</span>
             <button

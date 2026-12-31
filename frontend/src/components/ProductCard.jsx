@@ -24,7 +24,8 @@ export function getDisplayDiscount(product) {
 
 export default function ProductCard({ product }) {
   const { percent, originalPrice } = getDisplayDiscount(product);
-  const rating = (4.7 + ((Number(product.id || 1) % 3) * 0.1)).toFixed(1);
+  const reviewCount = Number(product?.reviewCount || 0);
+  const avgRating = Number(product?.averageRating || 0);
 
   return (
     <Link to={`/products/${product.id}`} className="product-card">
@@ -69,9 +70,16 @@ export default function ProductCard({ product }) {
 
         <div className="product-card-footer">
           <span className="fast-ship-pill">⚡ 2 Giờ</span>
-          <span className="rating-pill">
-            <span className="rating-star">★</span> {rating}
-          </span>
+          {reviewCount > 0 ? (
+            <span className="rating-pill">
+              <span className="rating-star">★</span> {avgRating.toFixed(1)}{' '}
+              <span style={{ fontWeight: 500, color: 'var(--text-muted)' }}>({reviewCount})</span>
+            </span>
+          ) : (
+            <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+              Chưa có đánh giá
+            </span>
+          )}
         </div>
       </div>
     </Link>
