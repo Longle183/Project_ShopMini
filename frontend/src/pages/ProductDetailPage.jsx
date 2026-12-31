@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, FALLBACK_IMAGE, formatVnd } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
-import { getDisplayDiscount, resolveProductImage } from '../components/ProductCard';
+import { getSuggestedCouponPrice, resolveProductImage } from '../components/ProductCard';
 import ProductReviews from '../components/ProductReviews';
 
 const COMMITMENT_ICONS = ['✓', '🛡', '📦', '🧾'];
@@ -11,7 +11,7 @@ const COMMITMENT_ICONS = ['✓', '🛡', '📦', '🧾'];
 export default function ProductDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, availableCoupons } = useAuth();
   const { addItem } = useCart();
 
   const [product, setProduct] = useState(null);
@@ -103,9 +103,10 @@ export default function ProductDetailPage() {
   const safeImageIdx = Math.min(activeImageIdx, galleryImages.length - 1);
   const displayImage = galleryImages[safeImageIdx] || FALLBACK_IMAGE;
   const availableStock = selectedVariant?.availableStock ?? 0;
-  const activePrice = selectedVariant?.price ?? product.basePrice;
-  const { percent, originalPrice } = getDisplayDiscount({ id: product.id, basePrice: activePrice });
-  const monthlyInstallment = Math.round(Number(activePrice || 0) / 6 / 1000) * 1000;
+  const activePrice = Number(selectedVariant?.price ?? product.basePrice ?? 0);
+  const suggestion = getSuggestedCouponPrice(activePrice, availableCoupons);
+  const displayPrice = suggestion ? suggestion.suggestedPrice : activePrice;
+  const monthlyInstallment = Math.round(displayPrice / 6 / 1000) * 1000;
 
   const specifications = product.specifications || [];
   const commitments =
@@ -206,7 +207,11 @@ export default function ProductDetailPage() {
           </div>
         </div>
         <div className="product-meta">
-          <span className="discount-ribbon">Giảm {percent}%</span>
+          {suggestion && (
+            <span className="discount-ribbon">
+              {suggestion.percentSaved >= 1 ? `Giảm ${suggestion.percentSaved}%` : `Mã ${suggestion.code}`}
+            </span>
+          )}
           <span className="installment-pill">Trả góp 0%</span>
           {product.brandName && <span className="badge badge-muted">{product.brandName}</span>}
         </div>
@@ -386,13 +391,18 @@ export default function ProductDetailPage() {
             <div className="pdp-price-card" style={{ marginBottom: 18 }}>
               <div>
                 <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', fontWeight: 600 }}>
-                  Giá bán tại Shop Mini
+                  {suggestion ? `Giá gợi ý với mã ${suggestion.code}` : 'Giá bán tại Shop Mini'}
                 </div>
-                <div className="pdp-price-main">{formatVnd(activePrice)}</div>
-                {originalPrice > Number(activePrice || 0) && (
-                  <div className="product-price-old" style={{ fontSize: '0.92rem', marginTop: 2 }}>
-                    {formatVnd(originalPrice)}
-                  </div>
+                <div className="pdp-price-main">{formatVnd(displayPrice)}</div>
+                {suggestion && (
+                  <>
+                    <div className="product-price-old" style={{ fontSize: '0.92rem', marginTop: 2 }}>
+                      {formatVnd(activePrice)}
+                    </div>
+                    <div style={{ fontSize: '0.74rem', color: 'var(--purple)', fontWeight: 700, marginTop: 3 }}>
+                      Tiết kiệm {formatVnd(suggestion.discountAmount)} khi áp mã ở bước thanh toán
+                    </div>
+                  </>
                 )}
               </div>
               <div className="pdp-price-divider">Hoặc</div>

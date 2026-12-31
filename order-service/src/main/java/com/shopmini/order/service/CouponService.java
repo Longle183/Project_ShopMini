@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
+import java.util.List;
 import java.util.Locale;
 
 @Service
@@ -66,6 +67,18 @@ public class CouponService {
 
         BigDecimal discount = calculateDiscount(coupon, safeAmount);
         return new AppliedCoupon(coupon, discount);
+    }
+
+    @Transactional(readOnly = true)
+    public List<CouponResponse> getAvailableCoupons() {
+        Instant now = Instant.now();
+        return couponRepository.findAll().stream()
+                .filter(Coupon::isActive)
+                .filter(c -> c.getValidFrom() == null || !now.isBefore(c.getValidFrom()))
+                .filter(c -> c.getValidTo() == null || !now.isAfter(c.getValidTo()))
+                .filter(c -> c.getUsageLimit() == null || c.getUsedCount() < c.getUsageLimit())
+                .map(CouponResponse::from)
+                .toList();
     }
 
     @Transactional(readOnly = true)

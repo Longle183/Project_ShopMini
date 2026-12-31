@@ -5,7 +5,21 @@ const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => tokenStorage.getUser());
+  const [availableCoupons, setAvailableCoupons] = useState([]);
   const [loading, setLoading] = useState(Boolean(tokenStorage.getAccessToken()));
+
+  const loadAvailableCoupons = useCallback(async () => {
+    if (!tokenStorage.getAccessToken()) {
+      setAvailableCoupons([]);
+      return;
+    }
+    try {
+      const { data } = await api.get('/api/v1/coupons/available');
+      setAvailableCoupons(Array.isArray(data) ? data : []);
+    } catch {
+      setAvailableCoupons([]);
+    }
+  }, []);
 
   const refreshProfile = useCallback(async () => {
     if (!tokenStorage.getAccessToken()) {
@@ -30,9 +44,18 @@ export function AuthProvider({ children }) {
   }, [refreshProfile]);
 
   useEffect(() => {
+    if (user) {
+      loadAvailableCoupons();
+    } else {
+      setAvailableCoupons([]);
+    }
+  }, [user, loadAvailableCoupons]);
+
+  useEffect(() => {
     const handleExpired = () => {
       tokenStorage.clear();
       setUser(null);
+      setAvailableCoupons([]);
     };
     window.addEventListener('shopmini:auth-expired', handleExpired);
     return () => window.removeEventListener('shopmini:auth-expired', handleExpired);
@@ -76,6 +99,8 @@ export function AuthProvider({ children }) {
     <AuthContext.Provider
       value={{
         user,
+        availableCoupons,
+        refreshAvailableCoupons: loadAvailableCoupons,
         loading,
         isAdmin,
         login,
